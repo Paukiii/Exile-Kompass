@@ -1,0 +1,37 @@
+# Baut die Seite neu: bei jeder Änderung am Programm (push) und jede Stunde mit frischen Preisen.
+name: Seite & Preise aktualisieren
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '23 * * * *'      # stündlich, Minute 23 (poe.ninja aktualisiert PoE2 etwa stündlich)
+  workflow_dispatch:          # Knopf "Run workflow" zum manuellen Starten
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Preise von poe.ninja holen
+        run: node scripts/update-prices.mjs
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: .
+      - id: deployment
+        uses: actions/deploy-pages@v4
