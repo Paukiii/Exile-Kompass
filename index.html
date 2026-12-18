@@ -92,6 +92,27 @@ select,input[type=text],input[type=number],input[type=search],textarea{backgroun
 .tbl th.n{text-align:right}
 .links{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
 .links a{color:var(--gold)}
+.step{display:flex;gap:12px;margin-top:16px}
+.sn{flex:none;width:30px;height:30px;border-radius:50%;background:var(--p2);border:1px solid var(--gold);color:var(--gold);display:grid;place-items:center;font-weight:700}
+.sb{flex:1;min-width:0}.sl{display:block;font-weight:700;font-size:17px;margin:3px 0 8px}
+.pline{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.pline #s_amt{width:8em}.pline #s_qty{width:5em}.px{font-size:20px;color:var(--mute)}
+.sn2{margin:8px 0 0;font-size:15px}.sn2 a{color:var(--gold)}.sn2:empty{display:none}
+.vbox{display:flex;gap:14px;align-items:center;margin-top:18px;padding:16px;border-radius:14px;border:2px solid}
+.vbox.ok{border-color:var(--ok);background:rgba(111,191,142,.1)}.vbox.bad{border-color:#ff8a7d;background:rgba(255,138,125,.08)}
+.vic{flex:none;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font-size:26px;font-weight:700;color:var(--bg)}
+.vbox.ok .vic{background:var(--ok)}.vbox.bad .vic{background:#ff8a7d}
+.vt{font:700 24px/1.15 Cinzel,serif}.vbox.ok .vt{color:var(--ok)}.vbox.bad .vt{color:#ff8a7d}
+.vsub{margin-top:4px;color:var(--ink)}
+.vals{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center}
+.pill{display:inline-flex;align-items:center;gap:6px;background:var(--p2);border-radius:99px;padding:6px 12px;font-variant-numeric:tabular-nums}
+.pill b{font-size:17px}
+.thr{margin-top:16px;border-top:1px solid var(--line);padding-top:12px}.thr summary{cursor:pointer;color:var(--mute)}.thr summary b{color:var(--ink)}
+.sums{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:10px;margin-bottom:12px}
+.sums div{background:var(--p2);border-radius:12px;padding:12px}.sums b{display:block;font:700 24px/1.1 Cinzel,serif;margin-top:2px}
+.li{list-style:none;margin:0;padding:0}.li li{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.li .nm{flex:1;min-width:0}.li .nm b{display:block;overflow-wrap:anywhere}.li .val{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tag{font-size:13px;padding:3px 9px;border-radius:99px;white-space:nowrap}.tag.ok{background:rgba(111,191,142,.15)}.tag.bad{background:rgba(255,138,125,.12)}
+@media(max-width:520px){.li li{flex-wrap:wrap}.li .nm{flex-basis:100%}.li .val{text-align:left;flex:1}}
 #trapp .combo{max-width:none}
 #trapp .scroll{overflow-x:auto}
 @media(max-width:600px){#trapp .tbl{font-size:14px}#trapp .tbl th,#trapp .tbl td{padding:6px 4px}}
@@ -135,24 +156,27 @@ select,input[type=text],input[type=number],input[type=search],textarea{backgroun
 <section class="ttab" id="tt-sell">
  <div class="card">
   <h2>Verkaufen oder Händler?</h2>
-  <p class="mute" style="margin-top:0">Den Marktpreis findest du auf der Trade-Seite oder an der Currency Exchange. Beim Händler bekommst du nur Gold – das kannst du nicht an Spieler weitergeben. Die Frage ist also: Lohnt sich der Verkauf an Spieler?</p>
-  <div class="ed">
-   <div style="grid-column:1/-1"><label for="s_item">Item</label>
-    <div class="combo"><input id="s_item" type="text" role="combobox" aria-expanded="false" aria-controls="s_list" placeholder="Tippen zum Suchen oder Pfeil für alle Items" autocomplete="off" spellcheck="false"><button id="s_dd" type="button" aria-label="Alle Items anzeigen">▾</button>
-    <div id="s_list" class="cl" role="listbox" hidden></div></div></div>
-   <label>Marktpreis pro Stück<input id="s_amt" type="number" inputmode="decimal" min="0" step="any" placeholder="z. B. 30"></label>
-   <label>Währung<select id="s_cur"></select></label>
-   <label>Anzahl<input id="s_qty" type="number" inputmode="numeric" min="1" step="1" value="1"></label>
-  </div>
-  <div class="row"><span>Handel lohnt sich für mich ab</span><input id="th_amt" type="number" inputmode="decimal" min="0" step="any" style="width:6em" aria-label="Schwelle"><select id="th_cur" aria-label="Schwellen-Währung"></select></div>
-  <div class="links"><a href="https://www.pathofexile.com/trade2" target="_blank" rel="noopener">Preis auf der Trade-Seite nachsehen ↗</a><a href="https://poe.ninja/poe2" target="_blank" rel="noopener">poe.ninja ↗</a></div>
-  <p id="s_livenote" class="mute" style="margin:10px 0 0"></p>
-  <div id="s_res" style="margin-top:14px"></div>
+  <p class="mute" style="margin-top:0">Der Händler zahlt nur Gold, und das kannst du nicht weitergeben. Hier siehst du, ob sich der Verkauf an Spieler lohnt.</p>
+  <div class="step"><span class="sn">1</span><div class="sb">
+   <label class="sl" for="s_item">Welches Item?</label>
+   <div class="combo"><input id="s_item" type="text" role="combobox" aria-expanded="false" aria-controls="s_list" placeholder="Tippen zum Suchen oder Pfeil für alle Items" autocomplete="off" spellcheck="false"><button id="s_dd" type="button" aria-label="Alle Items anzeigen">▾</button>
+   <div id="s_list" class="cl" role="listbox" hidden></div></div>
+  </div></div>
+  <div class="step"><span class="sn">2</span><div class="sb">
+   <label class="sl" for="s_amt">Was zahlen Spieler dafür?</label>
+   <div class="pline"><input id="s_amt" type="number" inputmode="decimal" min="0" step="any" placeholder="Preis" aria-label="Marktpreis pro Stück"><select id="s_cur" aria-label="Währung"></select><span class="px">×</span><input id="s_qty" type="number" inputmode="numeric" min="1" step="1" value="1" aria-label="Anzahl"><span class="mute">Stück</span></div>
+   <p id="s_livenote" class="mute sn2"></p>
+   <p class="mute sn2">Preis nachsehen: <a href="https://www.pathofexile.com/trade2" target="_blank" rel="noopener">Trade-Seite ↗</a> · <a href="https://poe.ninja/poe2" target="_blank" rel="noopener">poe.ninja ↗</a></p>
+  </div></div>
+  <div id="s_res"></div>
+  <details class="thr"><summary>⚙ Meine Grenze: <b id="th_sum"></b></summary>
+   <div class="row"><span>Verkaufen lohnt sich für mich ab</span><input id="th_amt" type="number" inputmode="decimal" min="0" step="any" style="width:6em" aria-label="Schwelle"><select id="th_cur" aria-label="Schwellen-Währung"></select></div>
+   <p class="mute" style="margin:8px 0 0">Alles darunter ist den Aufwand nicht wert und geht zum Händler.</p>
+  </details>
  </div>
  <div class="card">
   <h2>Verkaufsliste</h2>
-  <p class="mute" style="margin-top:0">Was du loswerden willst, mit Wert zum aktuellen Kurs. Änderst du die Kurse, rechnet die Liste neu.</p>
-  <div id="s_listtbl"><p class="mute">Noch leer – oben ein Item prüfen und „Auf die Liste“ drücken.</p></div>
+  <div id="s_listtbl"><p class="mute">Noch leer. Oben ein Item prüfen und „Auf die Liste“ drücken.</p></div>
  </div>
 </section>
 </main>
@@ -1188,7 +1212,7 @@ boot();
 const $=i=>document.getElementById(i);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /* ---------- Live-Updater für das Programm selbst ---------- */
-const BUILD='2026-12-18.1';
+const BUILD='2026-12-18.2';
 async function checkVersion(){if(!/^https?:$/.test(location.protocol))return;
  try{const r=await fetch('version.json',{cache:'no-store'});if(!r.ok)return;const v=await r.json();
   if(v.build&&v.build!==BUILD&&sessionStorage.getItem('upd-skip')!==v.build){$('upd').hidden=false;$('updb').onclick=()=>location.reload();$('updx').onclick=()=>{$('upd').hidden=true;try{sessionStorage.setItem('upd-skip',v.build)}catch(e){}}}}catch(e){}}
@@ -1315,28 +1339,28 @@ function fillLive(){const n=$('s_item').value.trim(),lp=livePrice(n);
 /* Listenpreis: ab 1 Divine in Divine (auf 0,1), sonst in Exalted (ganze) */
 const listPrice=d=>d>=1?`${fmt(Math.round(d*10)/10)} Divine`:`${fmt(Math.max(1,Math.round(d*R().ex)))} Exalted`;
 function drawSell(){
- T.thr={v:parseFloat($('th_amt').value)||0,c:$('th_cur').value};saveT();
+ T.thr={v:parseFloat($('th_amt').value)||0,c:$('th_cur').value};saveT();$('th_sum').textContent=T.thr.v>0?`ab ${fmt(T.thr.v)} ${nm(T.thr.c)}`:'keine (alles verkaufen)';
  if(!ok()){$('s_res').innerHTML=needRates();drawList();return}
  const name=$('s_item').value.trim(),p=parseFloat($('s_amt').value),q=Math.max(1,parseInt($('s_qty').value)||1);
  if(!(p>0)){$('s_res').innerHTML='<p class="mute">Marktpreis eintragen, dann sag ich dir, ob sich der Verkauf lohnt.</p>';drawList();return}
  const one=all(p,$('s_cur').value),tot=all(p*q,$('s_cur').value),thr=toDiv(T.thr.v,T.thr.c),worth=tot.div>=thr;
- $('s_res').innerHTML=`<div class="verd ${worth?'ok':'bad'}">${worth?'Verkaufen lohnt sich':'Lohnt sich nicht'}</div>
-  <div class="res3" style="margin-top:6px">${CUR.map(([k,l])=>`<div>${cur(k,l)}<b>${fmt(tot[k])}</b><span class="mute">${q>1?`gesamt · ${fmt(one[k])} pro Stück`:'Wert'}</span></div>`).join('')}</div>
-  <p style="margin:12px 0 0">${worth
-   ?`Zum Verkauf einstellen für <b>${listPrice(one.div)}</b>${q>1?' pro Stück':''}. Etwas unter dem günstigsten Angebot verkauft sich schneller.`
-   :`Das liegt unter deiner Grenze von ${fmt(T.thr.v)} ${nm(T.thr.c)}. <b>Beim Händler für Gold verkaufen</b> oder liegen lassen – Gold brauchst du für Respecs und Börsengebühren.`}</p>
-  <div class="row"><button class="pri" id="s_add">Auf die Liste</button><span id="s_msg" class="mute"></span></div>`;
+ const ic=$('s_cur').value,ord=[ic,...CUR.map(c=>c[0]).filter(k=>k!==ic)];
+ $('s_res').innerHTML=`<div class="vbox ${worth?'ok':'bad'}"><div class="vic">${worth?'✓':'✗'}</div><div>
+   <div class="vt">${worth?'Verkaufen lohnt sich':'Lohnt sich nicht'}</div>
+   <div class="vsub">${worth?`Stell es für <b>${listPrice(one.div)}</b>${q>1?' pro Stück':''} ein. Etwas unter dem günstigsten Angebot geht schneller weg.`:`Unter deiner Grenze von ${fmt(T.thr.v)} ${nm(T.thr.c)}. <b>Ab zum Händler</b> – Gold brauchst du für Respecs und Börsengebühren.`}</div></div></div>
+  <div class="vals"><span class="mute">${q>1?`Wert für ${q} Stück:`:'Wert:'}</span>${ord.map(k=>`<span class="pill">${cur(k,CUR.find(c=>c[0]===k)[1])}<b>${fmt(tot[k])}</b></span>`).join('')}</div>
+  <div class="row"><button class="pri" id="s_add">+ Auf die Liste</button><span id="s_msg" class="mute"></span></div>`;
  $('s_add').onclick=()=>{T.list.unshift({n:name||'(ohne Namen)',q,v:p,c:$('s_cur').value,t:Date.now()});saveT();drawList();$('s_msg').innerHTML='<span class="ok">✓ Auf der Liste</span>'};
  drawList();
 }
 function drawList(){
- if(!T.list.length){$('s_listtbl').innerHTML='<p class="mute">Noch leer – oben ein Item prüfen und „Auf die Liste“ drücken.</p>';return}
+ if(!T.list.length){$('s_listtbl').innerHTML='<p class="mute">Noch leer. Oben ein Item prüfen und „Auf die Liste“ drücken.</p>';return}
  if(!ok()){$('s_listtbl').innerHTML=needRates();return}
- const thr=toDiv(T.thr.v,T.thr.c);let sum=0;
- const rows=T.list.map((x,i)=>{const r=all(x.v*x.q,x.c),w=r.div>=thr;if(w)sum+=r.div;
-  return `<tr><td>${esc(x.n)}</td><td class="n">${x.q}</td><td class="n">${fmt(x.v)} ${nm(x.c)}</td><td class="n">${fmt(r.ex)} Ex<br><span class="mute">${fmt(r.div)} Div</span></td><td>${w?'<span class="ok">✓ verkaufen</span>':'<span class="bad">Händler</span>'}</td><td><button data-del="${i}" aria-label="${esc(x.n)} entfernen" style="min-height:36px;padding:0 10px">✕</button></td></tr>`}).join('');
- $('s_listtbl').innerHTML=`<div class="scroll"><table class="tbl stack"><thead><tr><th>Item</th><th class="n">Anzahl</th><th class="n">Preis/Stück</th><th class="n">Gesamt</th><th>Empfehlung</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>
-  <p style="margin:12px 0 0"><b>Lohnt sich zu verkaufen: ${fmt(sum)} Divine</b> <span class="mute">(≈ ${fmt(sum*R().ex)} Exalted)</span></p>
+ const thr=toDiv(T.thr.v,T.thr.c);let sum=0,nv=0;
+ const rows=T.list.map((x,i)=>{const r=all(x.v*x.q,x.c),w=r.div>=thr;if(w)sum+=r.div;else nv++;
+  return `<li><div class="nm"><b>${esc(x.n)}</b><span class="mute">${x.q} × ${fmt(x.v)} ${nm(x.c)}</span></div><div class="val">${fmt(r.ex)} Ex<br><span class="mute">${fmt(r.div)} Div</span></div><span class="tag ${w?'ok':'bad'}">${w?'✓ verkaufen':'Händler'}</span><button data-del="${i}" aria-label="${esc(x.n)} entfernen" style="min-height:36px;padding:0 10px">✕</button></li>`}).join('');
+ $('s_listtbl').innerHTML=`<div class="sums"><div><span class="ok">Lohnt sich zu verkaufen</span><b>${fmt(sum)} Divine</b><span class="mute">≈ ${fmt(sum*R().ex)} Exalted</span></div><div><span class="bad">Zum Händler</span><b>${nv}</b><span class="mute">${nv===1?'Eintrag':'Einträge'}</span></div></div>
+  <ul class="li">${rows}</ul>
   <div class="row"><button id="s_clr">Liste leeren</button></div>`;
  $('s_clr').onclick=e=>{const b=e.target;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Wirklich alles löschen?';b.classList.add('pri');setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent='Liste leeren';b.classList.remove('pri')}},4000);return}T.list=[];saveT();drawList()};
 }
