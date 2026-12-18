@@ -58,7 +58,7 @@ select,input[type=text],input[type=number],input[type=search],textarea{backgroun
    <button class="tile" data-go="handel">
     <svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="24" cy="38" r="15" fill="#d4ad62"/><circle cx="24" cy="38" r="9" fill="none" stroke="#8a6a2c" stroke-width="3"/><circle cx="42" cy="22" r="13" fill="#9fd8ff"/><path d="M42 13l5 9-5 9-5-9z" fill="#fff"/></svg>
     <b>Handel</b>
-    <span>Exalted, Chaos und Divine umrechnen, zwei Angebote vergleichen und checken, ob ein Item an Spieler oder zum Händler geht. Kurse live von poe.ninja.</span>
+    <span>Exalted, Chaos und Divine umrechnen, zwei Angebote vergleichen, Preisverlauf ansehen und Preisalarme setzen. Kurse kommen live.</span>
     <em>Öffnen →</em>
    </button>
   </div>
@@ -72,7 +72,7 @@ select,input[type=text],input[type=number],input[type=search],textarea{backgroun
 <button class="back" data-go="">← Start</button>
 <h1>PoE2 Handel</h1>
 <p id="trrate">Noch keine Kurse eingetragen.</p>
-<nav id="trtabs"><button data-tt="kurs" aria-selected="true">1 · Kurse &amp; Umrechner</button><button data-tt="vgl">2 · Was ist günstiger?</button><button data-tt="sell">3 · Verkaufen oder Händler?</button><button data-tt="hist">4 · Preisverlauf</button><button data-tt="watch">5 · Merkliste</button></nav>
+<nav id="trtabs"><button data-tt="kurs" aria-selected="true">1 · Kurse &amp; Umrechner</button><button data-tt="vgl">2 · Was ist günstiger?</button><button data-tt="hist">3 · Preisverlauf</button><button data-tt="watch">4 · Merkliste</button></nav>
 </div></header>
 <style>
 .ttab{display:none}.ttab.on{display:block}
@@ -155,33 +155,6 @@ select,input[type=text],input[type=number],input[type=search],textarea{backgroun
    <div class="offer" id="o_b"><h3>Angebot B</h3><div class="row" style="margin-top:0"><input id="b_amt" type="number" inputmode="decimal" min="0" step="any" value="0.4" style="width:8em" aria-label="Preis B"><select id="b_cur" aria-label="Währung B"></select></div><p class="mute" id="b_info" style="margin:10px 0 0"></p></div>
   </div>
   <div id="vgl_res" style="margin-top:14px"></div>
- </div>
-</section>
-
-<section class="ttab" id="tt-sell">
- <div class="card">
-  <h2>Verkaufen oder Händler?</h2>
-  <p class="mute" style="margin-top:0">Der Händler zahlt nur Gold, und das kannst du nicht weitergeben. Hier siehst du, ob sich der Verkauf an Spieler lohnt.</p>
-  <div class="step"><span class="sn">1</span><div class="sb">
-   <label class="sl" for="s_item">Welches Item?</label>
-   <div class="combo"><input id="s_item" type="text" role="combobox" aria-expanded="false" aria-controls="s_list" placeholder="Tippen zum Suchen oder Pfeil für alle Items" autocomplete="off" spellcheck="false"><button id="s_dd" type="button" aria-label="Alle Items anzeigen">▾</button>
-   <div id="s_list" class="cl" role="listbox" hidden></div></div>
-  </div></div>
-  <div class="step"><span class="sn">2</span><div class="sb">
-   <label class="sl" for="s_amt">Was zahlen Spieler dafür?</label>
-   <div class="pline"><input id="s_amt" type="number" inputmode="decimal" min="0" step="any" placeholder="Preis" aria-label="Marktpreis pro Stück"><select id="s_cur" aria-label="Währung"></select><span class="px">×</span><input id="s_qty" type="number" inputmode="numeric" min="1" step="1" value="1" aria-label="Anzahl"><span class="mute">Stück</span></div>
-   <p id="s_livenote" class="mute sn2"></p>
-   <p class="mute sn2">Preis nachsehen: <a href="https://www.pathofexile.com/trade2" target="_blank" rel="noopener">Trade-Seite ↗</a> · <a href="https://poe.ninja/poe2" target="_blank" rel="noopener">poe.ninja ↗</a></p>
-  </div></div>
-  <div id="s_res"></div>
-  <details class="thr"><summary>⚙ Meine Grenze: <b id="th_sum"></b></summary>
-   <div class="row"><span>Verkaufen lohnt sich für mich ab</span><input id="th_amt" type="number" inputmode="decimal" min="0" step="any" style="width:6em" aria-label="Schwelle"><select id="th_cur" aria-label="Schwellen-Währung"></select></div>
-   <p class="mute" style="margin:8px 0 0">Alles darunter ist den Aufwand nicht wert und geht zum Händler.</p>
-  </details>
- </div>
- <div class="card">
-  <h2>Verkaufsliste</h2>
-  <div id="s_listtbl"><p class="mute">Noch leer. Oben ein Item prüfen und „Auf die Liste“ drücken.</p></div>
  </div>
 </section>
 
@@ -1271,7 +1244,7 @@ boot();
 const $=i=>document.getElementById(i);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /* ---------- Live-Updater für das Programm selbst ---------- */
-const BUILD='2026-12-18.5';
+const BUILD='2026-12-18.6';
 async function checkVersion(){if(!/^https?:$/.test(location.protocol))return;
  try{const r=await fetch('version.json',{cache:'no-store'});if(!r.ok)return;const v=await r.json();
   if(v.build&&v.build!==BUILD&&sessionStorage.getItem('upd-skip')!==v.build){$('upd').hidden=false;$('updb').onclick=()=>location.reload();$('updx').onclick=()=>{$('upd').hidden=true;try{sessionStorage.setItem('upd-skip',v.build)}catch(e){}}}}catch(e){}}
@@ -1316,7 +1289,7 @@ const fmt=n=>{if(!isFinite(n))return '–';const a=Math.abs(n);const d=a>=100?0:
 const nm=c=>(CUR.find(x=>x[0]===c)||[])[2]||c;
 const cur=(c,txt)=>`<span class="cur"><i class="dot ${DOT[c]}"></i>${txt??nm(c)}</span>`;
 const fillCur=sel=>{sel.innerHTML=CUR.map(([k,l])=>`<option value="${k}">${l}</option>`).join('')};
-['u_cur','a_cur','b_cur','s_cur','th_cur'].forEach(i=>fillCur($(i)));
+['u_cur','a_cur','b_cur'].forEach(i=>fillCur($(i)));
 const needRates=()=>`<p class="bad">Erst bei „1 · Kurse &amp; Umrechner“ die Kurse eintragen.</p><button data-tt-go="kurs">Kurse eintragen</button>`;
 
 /* ---------- Tabs ---------- */
@@ -1372,70 +1345,13 @@ function drawVgl(){
 }
 ['a_amt','a_cur','b_amt','b_cur'].forEach(i=>$(i).addEventListener('input',drawVgl));
 
-/* ---------- Verkaufen oder Händler ---------- */
-let ITEMS=null;
-const items=()=>ITEMS||(ITEMS=JSON.parse(document.getElementById('d-data').textContent).items);
-let sAct=-1,sRows=[];
-/* Treffer sortieren: exakt > Währung, die so anfängt > fängt so an > enthält */
-const rank=(i,q)=>{const n=i[0].toLowerCase();return n===q?0:n.startsWith(q)?(i[1]==='Currency'?1:2):3};
-function sOpen(allItems){const q=allItems?'':$('s_item').value.trim().toLowerCase();sRows=items().filter(i=>!q||i[0].toLowerCase().includes(q));if(q)sRows=sRows.map((i,k)=>[rank(i,q),k,i]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]).map(x=>x[2]);sAct=-1;
- $('s_list').innerHTML=sRows.map((i,k)=>{const lp=livePrice(i[0]);return `<div role="option" data-k="${k}">${esc(i[0])}<span>${lp&&ok()?'≈ '+esc(niceP(lp.d)):esc(i[1])}</span></div>`}).join('')||'<p>Nichts gefunden – du kannst den Namen trotzdem frei eintippen.</p>';
- $('s_list').hidden=false;$('s_item').setAttribute('aria-expanded','true');$('s_list').scrollTop=0}
-function sClose(){$('s_list').hidden=true;$('s_item').setAttribute('aria-expanded','false')}
-function sPick(k){const r=sRows[k];if(!r)return;$('s_item').value=r[0];sClose();fillLive();drawSell()}
-$('s_dd').onclick=()=>{if($('s_list').hidden){sOpen(true);$('s_item').focus()}else sClose()};
-$('s_item').addEventListener('input',()=>{sOpen(false);fillLive();drawSell()});
-$('s_item').addEventListener('blur',()=>setTimeout(()=>{if(document.activeElement!==$('s_item'))sClose()},120));
-$('s_list').addEventListener('mousedown',e=>{const d=e.target.closest('[data-k]');if(d){e.preventDefault();sPick(+d.dataset.k)}});
-$('s_item').addEventListener('keydown',e=>{
- if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if($('s_list').hidden)sOpen(!$('s_item').value.trim());const n=[...$('s_list').querySelectorAll('[data-k]')];if(!n.length)return;
-  sAct=Math.max(0,Math.min(n.length-1,sAct+(e.key==='ArrowDown'?1:-1)));n.forEach((x,i)=>x.classList.toggle('act',i===sAct));n[sAct].scrollIntoView({block:'nearest'})}
- else if(e.key==='Enter'){if(!$('s_list').hidden&&sAct>=0){e.preventDefault();sPick(sAct)}else sClose()}
- else if(e.key==='Escape')sClose()});
-['s_amt','s_cur','s_qty','th_amt','th_cur'].forEach(i=>{$(i).addEventListener('focus',sClose);$(i).addEventListener('input',drawSell)});
-document.addEventListener('mousedown',e=>{if(!e.target.closest('#trapp .combo'))sClose()});
-
-/* Live-Preis eines Items als passende Währung */
+/* Preis hübsch: ab 1 Divine in Divine, sonst in Exalted */
 const niceP=d=>d>=1?`${fmt(d)} Divine`:d*R().ex>=1?`${fmt(d*R().ex)} Exalted`:`${fmt(d*R().ex)} Exalted`;
-function fillLive(){const n=$('s_item').value.trim(),lp=livePrice(n);
- if(!lp||!ok()){$('s_livenote').innerHTML=LIVE&&n&&!lp&&ITEMS&&items().some(i=>i[0]===n)?'Für dieses Item gibt es keinen Live-Preis – poe.ninja kennt nur Börsen-Items (Währung, Runen, Seelenkerne, Essenzen, Omen …). Ausrüstung bitte auf der Trade-Seite nachschauen.':'';return}
- if(lp.d>=1){$('s_amt').value=Math.round(lp.d*100)/100;$('s_cur').value='div'}else{$('s_amt').value=Math.round(lp.d*R().ex*10)/10;$('s_cur').value='ex'}
- $('s_livenote').innerHTML=`<span class="ok">Live-Preis von poe.ninja eingesetzt:</span> ${esc(niceP(lp.d))} pro Stück${lp.v?` · Handelsvolumen ${fmt(lp.v)} Div/Tag`:''}. Du kannst ihn überschreiben.`}
-/* Listenpreis: ab 1 Divine in Divine (auf 0,1), sonst in Exalted (ganze) */
-const listPrice=d=>d>=1?`${fmt(Math.round(d*10)/10)} Divine`:`${fmt(Math.max(1,Math.round(d*R().ex)))} Exalted`;
-function drawSell(){
- T.thr={v:parseFloat($('th_amt').value)||0,c:$('th_cur').value};saveT();$('th_sum').textContent=T.thr.v>0?`ab ${fmt(T.thr.v)} ${nm(T.thr.c)}`:'keine (alles verkaufen)';
- if(!ok()){$('s_res').innerHTML=needRates();drawList();return}
- const name=$('s_item').value.trim(),p=parseFloat($('s_amt').value),q=Math.max(1,parseInt($('s_qty').value)||1);
- if(!(p>0)){$('s_res').innerHTML='<p class="mute">Marktpreis eintragen, dann sag ich dir, ob sich der Verkauf lohnt.</p>';drawList();return}
- const one=all(p,$('s_cur').value),tot=all(p*q,$('s_cur').value),thr=toDiv(T.thr.v,T.thr.c),worth=tot.div>=thr;
- const ic=$('s_cur').value,ord=[ic,...CUR.map(c=>c[0]).filter(k=>k!==ic)];
- $('s_res').innerHTML=`<div class="vbox ${worth?'ok':'bad'}"><div class="vic">${worth?'✓':'✗'}</div><div>
-   <div class="vt">${worth?'Verkaufen lohnt sich':'Lohnt sich nicht'}</div>
-   <div class="vsub">${worth?`Stell es für <b>${listPrice(one.div)}</b>${q>1?' pro Stück':''} ein. Etwas unter dem günstigsten Angebot geht schneller weg.`:`Unter deiner Grenze von ${fmt(T.thr.v)} ${nm(T.thr.c)}. <b>Ab zum Händler</b> – Gold brauchst du für Respecs und Börsengebühren.`}</div></div></div>
-  <div class="vals"><span class="mute">${q>1?`Wert für ${q} Stück:`:'Wert:'}</span>${ord.map(k=>`<span class="pill">${cur(k,CUR.find(c=>c[0]===k)[1])}<b>${fmt(tot[k])}</b></span>`).join('')}</div>
-  <div class="row"><button class="pri" id="s_add">+ Auf die Liste</button><span id="s_msg" class="mute"></span></div>`;
- $('s_add').onclick=()=>{T.list.unshift({n:name||'(ohne Namen)',q,v:p,c:$('s_cur').value,t:Date.now()});saveT();drawList();$('s_msg').innerHTML='<span class="ok">✓ Auf der Liste</span>'};
- drawList();
-}
-function drawList(){
- if(!T.list.length){$('s_listtbl').innerHTML='<p class="mute">Noch leer. Oben ein Item prüfen und „Auf die Liste“ drücken.</p>';return}
- if(!ok()){$('s_listtbl').innerHTML=needRates();return}
- const thr=toDiv(T.thr.v,T.thr.c);let sum=0,nv=0;
- const rows=T.list.map((x,i)=>{const r=all(x.v*x.q,x.c),w=r.div>=thr;if(w)sum+=r.div;else nv++;
-  return `<li><div class="nm"><b>${esc(x.n)}</b><span class="mute">${x.q} × ${fmt(x.v)} ${nm(x.c)}</span></div><div class="val">${fmt(r.ex)} Ex<br><span class="mute">${fmt(r.div)} Div</span></div><span class="tag ${w?'ok':'bad'}">${w?'✓ verkaufen':'Händler'}</span><button data-del="${i}" aria-label="${esc(x.n)} entfernen" style="min-height:36px;padding:0 10px">✕</button></li>`}).join('');
- $('s_listtbl').innerHTML=`<div class="sums"><div><span class="ok">Lohnt sich zu verkaufen</span><b>${fmt(sum)} Divine</b><span class="mute">≈ ${fmt(sum*R().ex)} Exalted</span></div><div><span class="bad">Zum Händler</span><b>${nv}</b><span class="mute">${nv===1?'Eintrag':'Einträge'}</span></div></div>
-  <ul class="li">${rows}</ul>
-  <div class="row"><button id="s_clr">Liste leeren</button></div>`;
- $('s_clr').onclick=e=>{const b=e.target;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Wirklich alles löschen?';b.classList.add('pri');setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent='Liste leeren';b.classList.remove('pri')}},4000);return}T.list=[];saveT();drawList()};
-}
-$('s_listtbl').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(b){T.list.splice(+b.dataset.del,1);saveT();drawList()}});
-
-function drawAll(){drawRates();drawConv();drawVgl();drawSell();drawHist();drawWatch()}
+function drawAll(){drawRates();drawConv();drawVgl();drawHist();drawWatch()}
 /* Startwerte in die Felder */
 if(T.rates.ex)$('r_ex').value=T.rates.ex;if(T.rates.ch)$('r_ch').value=T.rates.ch;
 $('u_amt').value=T.u.v;$('u_cur').value=T.u.c;$('a_amt').value=T.a.v;$('a_cur').value=T.a.c;$('b_amt').value=T.b.v;$('b_cur').value=T.b.c;
-$('th_amt').value=T.thr.v;$('th_cur').value=T.thr.c;$('s_cur').value='ex';
+
 /* ================= Preisverlauf & Merkliste ================= */
 T.h=Object.assign({n:'Divine Orb',r:'h',u:'ex'},T.h||{});
 T.watch=Array.isArray(T.watch)?T.watch:[];
@@ -1559,7 +1475,7 @@ combo($('h_item'),$('h_dd'),$('h_list'),n=>{T.h.n=n;saveT();drawHist()});
 $('h_rng').onclick=e=>{const b=e.target.closest('[data-r]');if(b){T.h.r=b.dataset.r;saveT();drawHist()}};
 $('h_unit').onclick=e=>{const b=e.target.closest('[data-u]');if(b&&!b.disabled){T.h.u=b.dataset.u;saveT();drawHist()}};
 $('h_movers').addEventListener('click',e=>{const b=e.target.closest('[data-hn]');if(b){T.h.n=b.dataset.hn;saveT();drawHist();$('h_main').scrollIntoView({behavior:'smooth',block:'start'})}});
-$('h_star').onclick=()=>{addWatch(T.h.n);$('h_msg').innerHTML='<span class="ok">✓ Gemerkt</span> – Alarm stellst du unter „5 · Merkliste“ ein.';drawHist()};
+$('h_star').onclick=()=>{addWatch(T.h.n);$('h_msg').innerHTML='<span class="ok">✓ Gemerkt</span> – Alarm stellst du unter „4 · Merkliste“ ein.';drawHist()};
 
 /* ---------- Merkliste ---------- */
 function addWatch(n){if(!n||T.watch.some(w=>w.n===n))return false;T.watch.unshift({n,lo:null,hi:null,c:n===DIV?'ex':(LIVE&&LIVE.items[n]&&LIVE.items[n].d>=1?'div':'ex')});saveT();return true}
@@ -1575,7 +1491,7 @@ function drawWatchNote(){
  const b=$('w_perm');if(b)b.onclick=async()=>{try{await Notification.requestPermission()}catch(e){}drawWatchNote()}}
 function drawWatch(){
  const hits=T.watch.filter(w=>wState(w)?.s).length;
- const tb=document.querySelector('#trtabs [data-tt=watch]');if(tb)tb.innerHTML=`5 · Merkliste${hits?` <span class="bell">🔔 ${hits}</span>`:''}`;
+ const tb=document.querySelector('#trtabs [data-tt=watch]');if(tb)tb.innerHTML=`4 · Merkliste${hits?` <span class="bell">🔔 ${hits}</span>`:''}`;
  if(!$('tt-watch').classList.contains('on'))return;
  if(!ONLINE){$('w_off').hidden=false;$('w_off').innerHTML=offMsg();$('w_main').hidden=true;return}
  $('w_off').hidden=true;$('w_main').hidden=false;drawWatchNote();
@@ -1613,7 +1529,7 @@ async function afterLive(){window.POE2LIVE=LIVE;try{dispatchEvent(new Event('poe
  if(T.watch.length||HIST)await loadHist(true);checkAlarms();if(!$('trapp').hidden)drawHist()}
 
 if(ONLINE)$('homefoot').textContent='Online-Version: Kurse und Börsenpreise kommen stündlich von poe.ninja, neue Versionen werden automatisch angeboten.';
-tab(T.tab||'kurs');show();
+tab(['kurs','vgl','hist','watch'].includes(T.tab)?T.tab:'kurs');show();
 }
 </script>
 
