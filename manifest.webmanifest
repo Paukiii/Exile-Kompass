@@ -1,0 +1,20 @@
+{
+  "name": "PoE2 Helfer – Lootfilter & Handel",
+  "short_name": "PoE2 Helfer",
+  "description": "Lootfilter-Generator und Handelsrechner für Path of Exile 2 mit Live-Preisen von poe.ninja.",
+  "lang": "de",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0a0807",
+  "theme_color": "#0a0807",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Lootfilter", "url": "./#lootfilter" },
+    { "name": "Handel", "url": "./#handel" }
+  ]
+}

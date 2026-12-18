@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>PoE2 Helfer – Lootfilter &amp; Handel</title>
+<meta name="theme-color" content="#0a0807">
+<script>/* App-Dateien nur in der Online-Version (die Offline-Datei hat sie nicht) */if(/^https?:$/.test(location.protocol))document.write('<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="favicon.png" type="image/png"><link rel="apple-touch-icon" href="icon-192.png">')</script>
 <link href="https://fonts.googleapis.com/css2?family=Grenze+Gotisch:wght@600;800&family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--bg:#0a0807;--panel:#141010;--p2:#1e1815;--line:#33271f;--ink:#f4ebdf;--mute:#a8998b;--red:#ff6a1f;--gold:#ffb547;--ok:#7fe0a0;--ember:linear-gradient(135deg,#ff4d12,#ff8a2a 55%,#ffc04d);--fd:"Grenze Gotisch","Cinzel",Georgia,serif;--fb:"Barlow",system-ui,sans-serif;--fc:"Barlow Condensed","Barlow",system-ui,sans-serif}
@@ -60,6 +62,7 @@ select,input[type=text],input[type=number],input[type=search],textarea{backgroun
     <em>Öffnen →</em>
    </button>
   </div>
+  <div class="inst" id="instbox" hidden><button class="pri" id="inst">📲 Als App installieren</button><span class="mute">Eigenes Fenster mit Icon, startet auch ohne Internet. Updates und Live-Preise kommen wie gewohnt.</span></div>
  </div>
  <footer><div class="w" id="homefoot">Offline-Version: Die Kurse trägst du selbst ein. Live-Kurse gibt's nur auf der Webseite.</div></footer>
 </section>
@@ -69,7 +72,7 @@ select,input[type=text],input[type=number],input[type=search],textarea{backgroun
 <button class="back" data-go="">← Start</button>
 <h1>PoE2 Handel</h1>
 <p id="trrate">Noch keine Kurse eingetragen.</p>
-<nav id="trtabs"><button data-tt="kurs" aria-selected="true">1 · Kurse &amp; Umrechner</button><button data-tt="vgl">2 · Was ist günstiger?</button><button data-tt="sell">3 · Verkaufen oder Händler?</button></nav>
+<nav id="trtabs"><button data-tt="kurs" aria-selected="true">1 · Kurse &amp; Umrechner</button><button data-tt="vgl">2 · Was ist günstiger?</button><button data-tt="sell">3 · Verkaufen oder Händler?</button><button data-tt="hist">4 · Preisverlauf</button><button data-tt="watch">5 · Merkliste</button></nav>
 </div></header>
 <style>
 .ttab{display:none}.ttab.on{display:block}
@@ -179,6 +182,46 @@ select,input[type=text],input[type=number],input[type=search],textarea{backgroun
  <div class="card">
   <h2>Verkaufsliste</h2>
   <div id="s_listtbl"><p class="mute">Noch leer. Oben ein Item prüfen und „Auf die Liste“ drücken.</p></div>
+ </div>
+</section>
+
+<section class="ttab" id="tt-hist">
+ <div class="card">
+  <h2>Preisverlauf</h2>
+  <p class="mute" style="margin-top:0">So hat sich der Preis eines Items entwickelt. Jede Stunde kommt ein neuer Punkt von poe.ninja dazu. Fahr mit der Maus über die Kurve, dann siehst du den genauen Wert.</p>
+  <div id="h_off" class="ask" hidden></div>
+  <div id="h_main">
+   <div class="hbar">
+    <div class="combo hcombo"><input id="h_item" type="text" role="combobox" aria-expanded="false" aria-controls="h_list" placeholder="Item suchen, z. B. Divine Orb" autocomplete="off" spellcheck="false" aria-label="Item"><button id="h_dd" type="button" aria-label="Alle Items anzeigen">▾</button><div id="h_list" class="cl" role="listbox" hidden></div></div>
+    <div class="seg" id="h_rng" role="group" aria-label="Zeitraum"><button data-r="h">3 Tage</button><button data-r="d">90 Tage</button></div>
+    <div class="seg" id="h_unit" role="group" aria-label="Einheit"><button data-u="ex">in Exalted</button><button data-u="div">in Divine</button></div>
+   </div>
+   <div class="hstats" id="h_stats"></div>
+   <div class="chart" id="h_chart"></div>
+   <div class="row"><button id="h_star">☆ Auf die Merkliste</button><span id="h_msg" class="mute"></span></div>
+  </div>
+ </div>
+ <div class="card">
+  <h2>Größte Bewegungen</h2>
+  <p class="mute" style="margin-top:0">Was in den letzten 24 Stunden am stärksten gestiegen oder gefallen ist, gerechnet in Exalted. Nur Items, die auch wirklich gehandelt werden. Anklicken zeigt die Kurve.</p>
+  <div id="h_movers"></div>
+ </div>
+</section>
+
+<section class="ttab" id="tt-watch">
+ <div class="card">
+  <h2>Merkliste</h2>
+  <p class="mute" style="margin-top:0">Merk dir Items und leg fest, bei welchem Preis du Bescheid bekommst. Zum Beispiel: „Sag mir, wenn Divine unter 250 Exalted fällt.“</p>
+  <div id="w_off" class="ask" hidden></div>
+  <div id="w_main">
+   <div class="hbar">
+    <div class="combo hcombo"><input id="w_item" type="text" role="combobox" aria-expanded="false" aria-controls="w_list2" placeholder="Item suchen und merken" autocomplete="off" spellcheck="false" aria-label="Item für die Merkliste"><button id="w_dd" type="button" aria-label="Alle Items anzeigen">▾</button><div id="w_list2" class="cl" role="listbox" hidden></div></div>
+    <button class="pri" id="w_add">☆ Merken</button>
+   </div>
+   <p id="w_msg" class="mute" style="margin:8px 0 0"></p>
+   <div id="w_note" class="ask"></div>
+   <div id="w_list"></div>
+  </div>
  </div>
 </section>
 </main>
@@ -1065,7 +1108,21 @@ const QK=[
  {id:'tablet',t:'Weiße & blaue Tablets ausblenden',d:'Normal- und Magic-Tablets verschwinden, Rare und Unique bleiben.',
   gen:()=>blk('Hide',['Class == "Tablet"','Rarity Normal Magic'],null,'Schnell-Schalter: Tablets')},
  {id:'exc',t:'Exceptional-Basen hervorheben',d:'Ausrüstung mit mehr als 20 % Quality (über dem normalen Maximum) bekommt einen goldenen Rahmen und ein Minimap-Icon.',
-  gen:()=>blk('Show',['Quality >= 21','Rarity Normal Magic Rare','Class == "Amulets" "Belts" "Body Armours" "Boots" "Bows" "Bucklers" "Crest Shields" "Crossbows" "Daggers" "Foci" "Gloves" "Helmets" "One Hand Maces" "One Hand Swords" "Quarterstaves" "Quivers" "Rings" "Sceptres" "Spears" "Staves" "Talismans" "Targes" "Tower Shields" "Traps" "Two Hand Maces" "Two Hand Swords" "Wands"'],['SetFontSize 42','SetBorderColor 255 200 60 255','SetBackgroundColor 50 35 0 240','MinimapIcon 1 Yellow Diamond'],'Schnell-Schalter: Exceptional-Basen')}];
+  gen:()=>blk('Show',['Quality >= 21','Rarity Normal Magic Rare','Class == "Amulets" "Belts" "Body Armours" "Boots" "Bows" "Bucklers" "Crest Shields" "Crossbows" "Daggers" "Foci" "Gloves" "Helmets" "One Hand Maces" "One Hand Swords" "Quarterstaves" "Quivers" "Rings" "Sceptres" "Spears" "Staves" "Talismans" "Targes" "Tower Shields" "Traps" "Two Hand Maces" "Two Hand Swords" "Wands"'],['SetFontSize 42','SetBorderColor 255 200 60 255','SetBackgroundColor 50 35 0 240','MinimapIcon 1 Yellow Diamond'],'Schnell-Schalter: Exceptional-Basen')},
+ {id:'live',t:'Wertvolles nach Live-Preis hervorheben',unit:'ab Exalted',v:20,min:1,max:100000,
+  get d(){const L=window.POE2LIVE;return L?`Börsen-Items (Currency, Runes, Soul Cores, Essences, Omens …), die laut poe.ninja mindestens so viel wert sind, bekommen ein großes oranges Label, Sound, Lichtstrahl und Minimap-Icon. Ab 1 Divine leuchten sie rot. Es zählen die Preise beim Speichern (Liga ${esc(L.league)}), also speicher den Filter ab und zu neu.`:'Nur in der Online-Version: Börsen-Items werden nach ihrem aktuellen Preis bei poe.ninja hervorgehoben. Gerade sind keine Live-Preise geladen.'},
+  gen:v=>liveBlocks(v)}];
+/* Live-Preise → Filterblöcke. Nur Namen, die im Item-Verzeichnis stehen (unbekannte BaseTypes würden den Filter ingame kaputt machen). */
+function liveBlocks(v){const L=window.POE2LIVE;if(!L||!(L.rates&&L.rates.ex>0)||!ITEMMAP)return '# Schnell-Schalter Live-Preise: keine Live-Preise geladen (nur in der Online-Version)';
+ const ex=L.rates.ex,top=[],high=[];
+ for(const [n,it] of Object.entries(L.items||{})){const r=ITEMMAP.get(n.toLowerCase());if(!r||r[0]!==n||n.includes('"'))continue;
+  if(it.d>=1)top.push(n);else if(it.d*ex>=v)high.push(n)}
+ const q=a=>a.sort().map(n=>`"${n}"`).join(' ');
+ let o=`# Schnell-Schalter Live-Preise · poe.ninja · ${L.league} · Stand ${new Date(L.rates.t).toLocaleString('de-DE')} · 1 Divine = ${Math.round(ex)} Exalted`;
+ if(top.length)o+='\n'+blk('Show',[`BaseType == ${q(top)}`],['SetFontSize 45','SetTextColor 255 255 255 255','SetBorderColor 255 255 255 255','SetBackgroundColor 200 30 30 255','PlayAlertSound 6 300','PlayEffect Red','MinimapIcon 0 Red Star'],`Live-Preis: ab 1 Divine (${top.length} Items)`);
+ if(high.length)o+='\n'+blk('Show',[`BaseType == ${q(high)}`],['SetFontSize 45','SetTextColor 30 15 0 255','SetBorderColor 255 170 60 255','SetBackgroundColor 255 170 60 230','PlayAlertSound 1 250','PlayEffect Orange','MinimapIcon 1 Orange Circle'],`Live-Preis: ab ${v} Exalted (${high.length} Items)`);
+ return o}
+addEventListener('poe2live',()=>{try{drawQuick()}catch(e){}});
 function drawQuick(){S.quick=S.quick||{};
  $('quick').innerHTML=QK.map(q=>{const s=S.quick[q.id]||{};return `<div class="q"><label class="sw"><input type="checkbox" data-q="${q.id}"${s.on?' checked':''}><span>${q.t}<small>${q.d}</small></span></label>${q.v!=null?`<label class="mute">${q.unit} <input type="number" inputmode="numeric" data-qv="${q.id}" min="${q.min||1}" max="${q.max||100000}" value="${s.v??q.v}"></label>`:''}</div>`}).join('')}
 $('quick').addEventListener('input',e=>{const id=e.target.dataset.q||e.target.dataset.qv;if(!id)return;const s=S.quick[id]=S.quick[id]||{};
@@ -1214,11 +1271,17 @@ boot();
 const $=i=>document.getElementById(i);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /* ---------- Live-Updater für das Programm selbst ---------- */
-const BUILD='2026-12-18.3';
+const BUILD='2026-12-18.4';
 async function checkVersion(){if(!/^https?:$/.test(location.protocol))return;
  try{const r=await fetch('version.json',{cache:'no-store'});if(!r.ok)return;const v=await r.json();
   if(v.build&&v.build!==BUILD&&sessionStorage.getItem('upd-skip')!==v.build){$('upd').hidden=false;$('updb').onclick=()=>location.reload();$('updx').onclick=()=>{$('upd').hidden=true;try{sessionStorage.setItem('upd-skip',v.build)}catch(e){}}}}catch(e){}}
-checkVersion();setInterval(checkVersion,15*60*1000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkVersion()});
+checkVersion();setInterval(checkVersion,15*60*1000);
+/* ---------- als App installierbar (PWA) ---------- */
+if(/^https?:$/.test(location.protocol)&&'serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+let instEv=null;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;$('instbox').hidden=false});
+$('inst').onclick=async()=>{if(!instEv)return;instEv.prompt();try{await instEv.userChoice}catch(e){}instEv=null;$('instbox').hidden=true};
+addEventListener('appinstalled',()=>{$('instbox').hidden=true});document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkVersion()});
 /* ---------- Navigation ---------- */
 function show(){const v=(location.hash||'').slice(1);
  $('home').hidden=!(v===''||v==='start');$('lfapp').hidden=v!=='lootfilter';$('trapp').hidden=v!=='handel';
@@ -1243,7 +1306,7 @@ async function loadLive(){if(!ONLINE)return;
  try{const r=await fetch('data/prices.json',{cache:'no-cache'});if(!r.ok)return;const j=await r.json();
   if(!(j&&j.rates&&j.rates.ex>0&&j.rates.ch>0&&j.items))return;
   LIVE={league:String(j.league||''),rates:{ex:+j.rates.ex,ch:+j.rates.ch,t:Date.parse(j.updated)||Date.now()},items:j.items};
-  if(!$('trapp').hidden)drawAll();}catch(e){}}
+  if(!$('trapp').hidden)drawAll();afterLive();}catch(e){}}
 loadLive();setInterval(loadLive,30*60*1000);
 const livePrice=n=>LIVE&&LIVE.items[n]?LIVE.items[n]:null;
 const ok=()=>R().ex>0&&R().ch>0;
@@ -1368,11 +1431,187 @@ function drawList(){
 }
 $('s_listtbl').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(b){T.list.splice(+b.dataset.del,1);saveT();drawList()}});
 
-function drawAll(){drawRates();drawConv();drawVgl();drawSell()}
+function drawAll(){drawRates();drawConv();drawVgl();drawSell();drawHist();drawWatch()}
 /* Startwerte in die Felder */
 if(T.rates.ex)$('r_ex').value=T.rates.ex;if(T.rates.ch)$('r_ch').value=T.rates.ch;
 $('u_amt').value=T.u.v;$('u_cur').value=T.u.c;$('a_amt').value=T.a.v;$('a_cur').value=T.a.c;$('b_amt').value=T.b.v;$('b_cur').value=T.b.c;
 $('th_amt').value=T.thr.v;$('th_cur').value=T.thr.c;$('s_cur').value='ex';
+/* ================= Preisverlauf & Merkliste ================= */
+T.h=Object.assign({n:'Divine Orb',r:'h',u:'ex'},T.h||{});
+T.watch=Array.isArray(T.watch)?T.watch:[];
+T.wn=T.wn||{};
+let HIST=null,histP=null;
+async function loadHist(force){
+ if(!ONLINE)return null;
+ if(HIST&&!force)return HIST;
+ if(histP&&!force)return histP;
+ histP=(async()=>{try{const r=await fetch('data/history.json',{cache:'no-cache'});if(!r.ok)return null;const j=await r.json();
+  if(j&&j.v===1&&j.h&&j.d){HIST=j;return j}}catch(e){}return null})();
+ const res=await histP;histP=null;return res}
+const DIV='Divine Orb';
+/* Punkte einer Kurve: [{t,y}] */
+function series(n,rng,unit){
+ const S=HIST&&HIST[rng];if(!S)return [];
+ const out=[];
+ for(let i=0;i<S.t.length;i++){
+  const t=rng==='h'?S.t[i]*1000:Date.parse(S.t[i]+'T12:00:00Z'),r=S.r[i];let y=null;
+  if(n===DIV)y=r?r[0]:null;
+  else{const p=S.p[n]?.[i];if(p!=null)y=unit==='div'?p:(r?p*r[0]:null)}
+  if(y!=null&&isFinite(y))out.push({t,y})}
+ return out}
+const unitOf=(n,u)=>n===DIV?'ex':u;
+/* Veränderung in % über die letzten X Stunden (aus dem Stunden-Verlauf) */
+function changeH(n,hours=24,unit='ex'){
+ const s=series(n,'h',unitOf(n,unit));if(s.length<2)return null;
+ const last=s[s.length-1],lim=last.t-hours*36e5+60e3;let ref=null;
+ for(const p of s){if(p.t<=lim)ref=p;else break}
+ if(!ref)return null;return (last.y/ref.y-1)*100}
+const pct=v=>v==null?'<span class="mute">–</span>':`<span class="${v>0.05?'up':v<-0.05?'down':'mute'}">${v>0?'▲ +':v<0?'▼ ':''}${fmt(v)} %</span>`;
+const nowVal=(n,unit)=>{const lp=LIVE&&LIVE.items[n];if(!lp||!ok())return null;const d=n===DIV?1:lp.d;return unitOf(n,unit)==='div'?d:d*R().ex};
+const uShort=u=>u==='div'?'Div':'Ex';
+
+/* ---------- kleiner Such-Dropdown (wie beim Verkaufen) ---------- */
+function names(){const s=new Set();if(LIVE)Object.keys(LIVE.items).forEach(n=>s.add(n));if(HIST)Object.keys(HIST.h.p).forEach(n=>s.add(n));s.add(DIV);return [...s].sort((a,b)=>a.localeCompare(b,'de'))}
+function combo(inp,dd,list,pick){
+ let act=-1,rows=[];
+ const open=allI=>{const q=allI?'':inp.value.trim().toLowerCase();rows=names().filter(n=>!q||n.toLowerCase().includes(q));
+  if(q)rows=rows.map((n,k)=>[n.toLowerCase()===q?0:n.toLowerCase().startsWith(q)?1:2,k,n]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]).map(x=>x[2]);
+  rows=rows.slice(0,250);act=-1;
+  list.innerHTML=rows.map((n,k)=>{const lp=LIVE&&LIVE.items[n];return `<div role="option" data-k="${k}">${esc(n)}<span>${lp&&ok()?'≈ '+esc(n===DIV?fmt(R().ex)+' Exalted':niceP(lp.d)):''}</span></div>`}).join('')||'<p>Kein Item mit Preis gefunden.</p>';
+  list.hidden=false;inp.setAttribute('aria-expanded','true');list.scrollTop=0};
+ const close=()=>{list.hidden=true;inp.setAttribute('aria-expanded','false')};
+ const choose=k=>{const n=rows[k];if(!n)return;inp.value=n;close();pick(n)};
+ dd.onclick=()=>{if(list.hidden){open(true);inp.focus()}else close()};
+ inp.addEventListener('input',()=>open(false));
+ inp.addEventListener('blur',()=>setTimeout(()=>{if(document.activeElement!==inp)close()},120));
+ list.addEventListener('mousedown',e=>{const d=e.target.closest('[data-k]');if(d){e.preventDefault();choose(+d.dataset.k)}});
+ inp.addEventListener('keydown',e=>{
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(list.hidden)open(!inp.value.trim());const n=[...list.querySelectorAll('[data-k]')];if(!n.length)return;
+   act=Math.max(0,Math.min(n.length-1,act+(e.key==='ArrowDown'?1:-1)));n.forEach((x,i)=>x.classList.toggle('act',i===act));n[act].scrollIntoView({block:'nearest'})}
+  else if(e.key==='Enter'){e.preventDefault();if(!list.hidden&&act>=0)choose(act);else{const ex=names().find(n=>n.toLowerCase()===inp.value.trim().toLowerCase());if(ex){inp.value=ex;close();pick(ex)}else close()}}
+  else if(e.key==='Escape')close()});
+ document.addEventListener('mousedown',e=>{if(!inp.closest('.combo').contains(e.target))close()});
+}
+
+/* ---------- Kurve (SVG, ohne Bibliothek) ---------- */
+function drawChart(el,pts,unit,hourly){
+ if(pts.length<2){el.innerHTML=`<div class="empty">${pts.length?'Erst ein Messpunkt da. ':''}Der Verlauf sammelt sich gerade erst – jede Stunde kommt ein Punkt dazu. Schau in ein paar Stunden nochmal rein.</div>`;return}
+ const W=Math.max(300,Math.round(el.clientWidth-12)||760),H=W<560?220:260,L=W<560?46:56,Rr=14,Tp=14,B=30;
+ const t0=pts[0].t,t1=pts[pts.length-1].t;let lo=Math.min(...pts.map(p=>p.y)),hi=Math.max(...pts.map(p=>p.y));
+ if(hi-lo<hi*0.002){hi*=1.01;lo*=0.99}const pad=(hi-lo)*0.08;lo-=pad;hi+=pad;if(lo<0)lo=0;
+ const X=t=>L+(t-t0)/(t1-t0||1)*(W-L-Rr),Y=y=>Tp+(1-(y-lo)/(hi-lo||1))*(H-Tp-B);
+ const line=pts.map((p,i)=>`${i?'L':'M'}${X(p.t).toFixed(1)},${Y(p.y).toFixed(1)}`).join('');
+ const area=`${line}L${X(t1).toFixed(1)},${H-B}L${X(t0).toFixed(1)},${H-B}Z`;
+ const ticks=[0,0.5,1].map(f=>lo+(hi-lo)*f);
+ const df=t=>new Date(t).toLocaleString('de-DE',hourly?{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}:{day:'2-digit',month:'2-digit'});
+ const last=pts[pts.length-1];
+ el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Preisverlauf"><defs><linearGradient id="hg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff7a2a" stop-opacity=".38"/><stop offset="1" stop-color="#ff7a2a" stop-opacity="0"/></linearGradient></defs>
+  ${ticks.map(v=>`<line x1="${L}" x2="${W-Rr}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" stroke="#33271f" stroke-dasharray="3 5"/><text x="${L-8}" y="${(Y(v)+4).toFixed(1)}" text-anchor="end" fill="#a8998b" font-size="12">${fmt(v)}</text>`).join('')}
+  <text x="${L}" y="${H-8}" fill="#a8998b" font-size="12">${df(t0)}</text><text x="${W-Rr}" y="${H-8}" fill="#a8998b" font-size="12" text-anchor="end">${df(t1)}</text>
+  <path d="${area}" fill="url(#hg)"/><path d="${line}" fill="none" stroke="#ff8a2a" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+  <circle cx="${X(last.t).toFixed(1)}" cy="${Y(last.y).toFixed(1)}" r="4.5" fill="#ffc062" stroke="#0a0807" stroke-width="2"/>
+  <g class="hov" visibility="hidden"><line y1="${Tp}" y2="${H-B}" stroke="#ffb547" stroke-opacity=".5"/><circle r="5" fill="#ffb547" stroke="#0a0807" stroke-width="2"/></g>
+  <rect x="${L}" y="${Tp}" width="${W-L-Rr}" height="${H-Tp-B}" fill="transparent" class="hit"/></svg><div class="tip" hidden></div>`;
+ const svg=el.querySelector('svg'),g=svg.querySelector('.hov'),tip=el.querySelector('.tip');
+ const move=e=>{const b=svg.getBoundingClientRect(),x=(e.clientX-b.left)/b.width*W;const t=t0+(x-L)/(W-L-Rr)*(t1-t0);
+  let p=pts[0];for(const q of pts)if(Math.abs(q.t-t)<Math.abs(p.t-t))p=q;
+  const px=X(p.t),py=Y(p.y);g.setAttribute('visibility','visible');g.querySelector('line').setAttribute('x1',px);g.querySelector('line').setAttribute('x2',px);
+  const c=g.querySelector('circle');c.setAttribute('cx',px);c.setAttribute('cy',py);
+  tip.hidden=false;tip.innerHTML=`<b>${fmt(p.y)} ${uShort(unit)}</b><br><span class="mute">${esc(df(p.t))}</span>`;
+  tip.style.left=(px/W*100)+'%';tip.style.top=(py/H*b.height)+'px'};
+ svg.querySelector('.hit').addEventListener('pointermove',move);svg.querySelector('.hit').addEventListener('pointerdown',move);
+ svg.addEventListener('pointerleave',()=>{g.setAttribute('visibility','hidden');tip.hidden=true});
+}
+function spark(n){const s=series(n,'h',unitOf(n,'ex'));if(s.length<2)return '<span class="mute" style="font-size:13px">Verlauf folgt</span>';
+ const W=120,H=34,lo=Math.min(...s.map(p=>p.y)),hi=Math.max(...s.map(p=>p.y)),t0=s[0].t,t1=s[s.length-1].t;
+ const pts=s.map(p=>`${((p.t-t0)/(t1-t0||1)*W).toFixed(1)},${(H-3-(p.y-lo)/(hi-lo||1)*(H-6)).toFixed(1)}`).join(' ');
+ const up=s[s.length-1].y>=s[0].y;
+ return `<svg class="spk" viewBox="0 0 ${W} ${H}" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="${up?'#7fe0a0':'#ff8a7d'}" stroke-width="2" stroke-linejoin="round"/></svg>`}
+
+/* ---------- Reiter Preisverlauf ---------- */
+function offMsg(){return ONLINE?'Der Preisverlauf konnte nicht geladen werden. Vermutlich ist das stündliche Update gerade erst gestartet. Versuch es später nochmal.':'Preisverlauf und Merkliste gibt es nur in der <b>Online-Version</b>, weil die Preise von poe.ninja kommen. In der Offline-Datei gehen sie nicht.'}
+async function drawHist(){
+ if(!$('tt-hist').classList.contains('on'))return;
+ if(!ONLINE||!(await loadHist())){$('h_off').hidden=false;$('h_off').innerHTML=offMsg();$('h_main').hidden=true;$('h_movers').innerHTML='';return}
+ $('h_off').hidden=true;$('h_main').hidden=false;
+ const n=T.h.n,u=unitOf(n,T.h.u),rng=T.h.r;
+ if(document.activeElement!==$('h_item'))$('h_item').value=n;
+ $('h_rng').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.r===rng));
+ $('h_unit').querySelectorAll('button').forEach(b=>{b.setAttribute('aria-pressed',b.dataset.u===u);b.disabled=n===DIV});
+ const s=series(n,rng,u),now=nowVal(n,u)??(s.length?s[s.length-1].y:null);
+ const ys=s.map(p=>p.y),c24=changeH(n,24,u),cAll=s.length>1?(s[s.length-1].y/s[0].y-1)*100:null;
+ $('h_stats').innerHTML=`<div><span class="mute">${n===DIV?'1 Divine kostet':'Aktuell'}</span><b>${now!=null?fmt(now)+' '+uShort(u):'–'}</b></div>
+  <div><span class="mute">24 Stunden</span><b>${pct(c24)}</b></div>
+  <div><span class="mute">${rng==='h'?'3 Tage':'Ganzer Zeitraum'}</span><b>${pct(cAll)}</b></div>
+  <div><span class="mute">Tief / Hoch</span><b>${ys.length?fmt(Math.min(...ys))+' / '+fmt(Math.max(...ys)):'–'}</b></div>`;
+ drawChart($('h_chart'),s,u,rng==='h');
+ const inW=T.watch.some(w=>w.n===n);$('h_star').textContent=inW?'★ Auf der Merkliste':'☆ Auf die Merkliste';$('h_star').disabled=inW;
+ drawMovers();
+}
+function drawMovers(){
+ const all=Object.keys(HIST.h.p).filter(n=>!LIVE||!LIVE.items[n]||LIVE.items[n].v>=1);all.push(DIV);
+ const ch=all.map(n=>[n,changeH(n,24,'ex')]).filter(x=>x[1]!=null&&isFinite(x[1]));
+ if(!ch.length){$('h_movers').innerHTML='<p class="mute">Noch zu wenig Daten. Nach etwa einem Tag Verlauf siehst du hier, was gerade steigt und fällt.</p>';return}
+ const up=ch.filter(x=>x[1]>0.05).sort((a,b)=>b[1]-a[1]).slice(0,6),dn=ch.filter(x=>x[1]<-0.05).sort((a,b)=>a[1]-b[1]).slice(0,6);
+ const col=(h,arr)=>`<div><h3>${h}</h3>${arr.length?arr.map(([n,v])=>{const nv=nowVal(n,'ex');return `<button class="mvr" data-hn="${esc(n)}"><span class="nm">${esc(n)}</span><span class="mute">${nv!=null?fmt(nv)+' Ex':''}</span>${pct(v)}</button>`}).join(''):'<p class="mute">Nichts Auffälliges.</p>'}</div>`;
+ $('h_movers').innerHTML=`<div class="mv">${col('▲ Gestiegen',up)}${col('▼ Gefallen',dn)}</div>`}
+combo($('h_item'),$('h_dd'),$('h_list'),n=>{T.h.n=n;saveT();drawHist()});
+$('h_rng').onclick=e=>{const b=e.target.closest('[data-r]');if(b){T.h.r=b.dataset.r;saveT();drawHist()}};
+$('h_unit').onclick=e=>{const b=e.target.closest('[data-u]');if(b&&!b.disabled){T.h.u=b.dataset.u;saveT();drawHist()}};
+$('h_movers').addEventListener('click',e=>{const b=e.target.closest('[data-hn]');if(b){T.h.n=b.dataset.hn;saveT();drawHist();$('h_main').scrollIntoView({behavior:'smooth',block:'start'})}});
+$('h_star').onclick=()=>{addWatch(T.h.n);$('h_msg').innerHTML='<span class="ok">✓ Gemerkt</span> – Alarm stellst du unter „5 · Merkliste“ ein.';drawHist()};
+
+/* ---------- Merkliste ---------- */
+function addWatch(n){if(!n||T.watch.some(w=>w.n===n))return false;T.watch.unshift({n,lo:null,hi:null,c:n===DIV?'ex':(LIVE&&LIVE.items[n]&&LIVE.items[n].d>=1?'div':'ex')});saveT();return true}
+function wState(w){const lp=LIVE&&LIVE.items[w.n];if(!lp||!ok())return null;const v=all(w.n===DIV?1:lp.d,'div')[w.c];
+ return {v,s:w.lo!=null&&v<=w.lo?'lo':w.hi!=null&&v>=w.hi?'hi':null}}
+function drawWatchNote(){
+ const n=$('w_note');
+ if(!('Notification' in window)){n.innerHTML='Dein Browser kann keine Benachrichtigungen anzeigen. Ausgelöste Alarme siehst du trotzdem hier und am Reiter.';return}
+ const p=Notification.permission;
+ n.innerHTML=p==='granted'?'🔔 <b>Benachrichtigungen sind an.</b> <span class="mute">Sie kommen, solange die Seite oder App offen ist, auch im Hintergrund. Preise werden alle 30 Minuten neu geladen.</span>'
+  :p==='denied'?'🔕 <b>Benachrichtigungen sind im Browser blockiert.</b> <span class="mute">Erlauben kannst du sie über das Schloss-Symbol links neben der Adresse. Alarme siehst du trotzdem hier.</span>'
+  :'<b>Bei Alarm benachrichtigen?</b> <span class="mute">Dann meldet sich die Seite, sobald ein Preis deine Grenze erreicht, solange sie offen ist.</span><div class="row"><button id="w_perm">🔔 Benachrichtigungen erlauben</button></div>';
+ const b=$('w_perm');if(b)b.onclick=async()=>{try{await Notification.requestPermission()}catch(e){}drawWatchNote()}}
+function drawWatch(){
+ const hits=T.watch.filter(w=>wState(w)?.s).length;
+ const tb=document.querySelector('#trtabs [data-tt=watch]');if(tb)tb.innerHTML=`5 · Merkliste${hits?` <span class="bell">🔔 ${hits}</span>`:''}`;
+ if(!$('tt-watch').classList.contains('on'))return;
+ if(!ONLINE){$('w_off').hidden=false;$('w_off').innerHTML=offMsg();$('w_main').hidden=true;return}
+ $('w_off').hidden=true;$('w_main').hidden=false;drawWatchNote();
+ if(!T.watch.length){$('w_list').innerHTML='<p class="mute" style="margin-top:14px">Noch nichts gemerkt. Such oben ein Item oder klick im Preisverlauf auf „☆ Auf die Merkliste“.</p>';return}
+ $('w_list').innerHTML=`<div class="wl">${T.watch.map((w,i)=>{const st=wState(w),c24=changeH(w.n,24,'ex');
+  const msg=st?.s==='lo'?`🔔 Unter ${fmt(w.lo)} ${nm(w.c)} – jetzt zuschlagen!`:st?.s==='hi'?`🔔 Über ${fmt(w.hi)} ${nm(w.c)} – guter Moment zum Verkaufen!`:'';
+  return `<div class="wrow${st?.s?' hit':''}">
+   <div class="wn"><button class="lnk" data-hn="${esc(w.n)}" title="Kurve anzeigen">${esc(w.n)}</button>${msg?`<span class="wmsg">${msg}</span>`:''}</div>
+   <div class="wv"><b>${st?fmt(st.v)+' '+nm(w.c):'<span class="mute">kein Preis</span>'}</b><span>${pct(c24)} <span class="mute">24 Std.</span></span></div>
+   <div class="ws">${HIST?spark(w.n):''}</div>
+   <div class="wa"><label>unter <input type="number" inputmode="decimal" min="0" step="any" data-wi="${i}" data-wk="lo" value="${w.lo??''}" placeholder="–" aria-label="Alarm unter"></label><label>über <input type="number" inputmode="decimal" min="0" step="any" data-wi="${i}" data-wk="hi" value="${w.hi??''}" placeholder="–" aria-label="Alarm über"></label>
+    <select data-wi="${i}" data-wk="c" aria-label="Währung">${CUR.map(([k,l,s])=>`<option value="${k}"${k===w.c?' selected':''}>${s}</option>`).join('')}</select></div>
+   <button data-wdel="${i}" aria-label="${esc(w.n)} entfernen" class="wx">✕</button></div>`}).join('')}</div>`;
+}
+/* Alarme prüfen + Benachrichtigung (nur bei Wechsel in „ausgelöst“) */
+function checkAlarms(){
+ let ch=false;
+ for(const w of T.watch){const st=wState(w);if(!st)continue;const k=w.n,prev=T.wn[k]||null;
+  if(st.s&&st.s!==prev){T.wn[k]=st.s;ch=true;
+   try{if('Notification' in window&&Notification.permission==='granted')new Notification('PoE2 Helfer · Preisalarm',{body:`${w.n}: ${fmt(st.v)} ${nm(w.c)} – ${st.s==='lo'?'unter':'über'} deiner Grenze.`,tag:'poe2-'+k})}catch(e){}}
+  else if(!st.s&&prev){delete T.wn[k];ch=true}}
+ if(ch)saveT();drawWatch()}
+combo($('w_item'),$('w_dd'),$('w_list2'),n=>{});
+$('w_add').onclick=()=>{const v=$('w_item').value.trim(),n=names().find(x=>x.toLowerCase()===v.toLowerCase());
+ if(!n){$('w_msg').innerHTML='<span class="bad">Bitte ein Item aus der Liste wählen.</span>';return}
+ $('w_msg').innerHTML=addWatch(n)?'<span class="ok">✓ Gemerkt.</span> Trag jetzt unten ein, ab welchem Preis du Bescheid willst.':'Ist schon auf der Liste.';$('w_item').value='';drawWatch()};
+$('w_list').addEventListener('change',e=>{const el=e.target,i=el.dataset.wi;if(i==null)return;const w=T.watch[+i];if(!w)return;
+ if(el.dataset.wk==='c')w.c=el.value;else{const v=parseFloat(el.value);w[el.dataset.wk]=v>0?v:null}
+ saveT();setTimeout(checkAlarms,0)});
+$('w_list').addEventListener('click',e=>{const d=e.target.closest('[data-wdel]');if(d){const w=T.watch.splice(+d.dataset.wdel,1)[0];if(w)delete T.wn[w.n];saveT();drawWatch();return}
+ const h=e.target.closest('[data-hn]');if(h){T.h.n=h.dataset.hn;saveT();tab('hist')}});
+let rsz=0;addEventListener('resize',()=>{clearTimeout(rsz);rsz=setTimeout(()=>{if(!$('trapp').hidden&&$('tt-hist').classList.contains('on'))drawHist()},200)});
+/* nach jedem Live-Update: Verlauf nachladen, Alarme prüfen, Lootfilter informieren */
+async function afterLive(){window.POE2LIVE=LIVE;try{dispatchEvent(new Event('poe2live'))}catch(e){}
+ if(T.watch.length||HIST)await loadHist(true);checkAlarms();if(!$('trapp').hidden)drawHist()}
+
 if(ONLINE)$('homefoot').textContent='Online-Version: Kurse und Börsenpreise kommen stündlich von poe.ninja, neue Versionen werden automatisch angeboten.';
 tab(T.tab||'kurs');show();
 }
@@ -1459,6 +1698,7 @@ nav button[aria-selected=true]::after{content:"";position:absolute;left:10px;rig
 .tile em{font:700 16px/1 var(--fc);letter-spacing:.14em;text-transform:uppercase;color:#ff9a4a}
 .tile:hover em{color:#ffc062}
 #home footer{color:#8a7b6d}
+.inst{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:22px}.inst[hidden]{display:none}
 
 /* Funken */
 .embers{position:absolute;inset:0;pointer-events:none;z-index:0}
@@ -1470,6 +1710,41 @@ nav button[aria-selected=true]::after{content:"";position:absolute;left:10px;rig
 main.w{padding-top:24px;padding-bottom:60px}
 body.rbon main.w{padding-bottom:110px}
 .tile span{font-family:var(--fb)}
+/* Preisverlauf & Merkliste */
+.hbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.hcombo{flex:1 1 300px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#0d0a09}
+.seg button{border:0;border-radius:0;min-height:42px;background:transparent;box-shadow:none!important;color:var(--mute)}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed=true]{background:rgba(255,106,31,.16);color:var(--gold)}
+.hstats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,135px),1fr));gap:10px;margin-top:14px}
+.hstats div{background:var(--p2);border-radius:10px;padding:10px 12px}
+.hstats b{display:block;font:800 24px/1.2 var(--fd);margin-top:2px;font-variant-numeric:tabular-nums}
+.chart{position:relative;margin-top:12px;background:#0d0a09;border:1px solid var(--line);border-radius:10px;padding:8px 6px 2px}
+.chart svg{width:100%;height:auto;display:block;touch-action:pan-y}
+.chart .empty{padding:40px 16px;text-align:center;color:var(--mute)}
+.tip{position:absolute;pointer-events:none;background:#120e0c;border:1px solid #ff7a2a;border-radius:8px;padding:5px 10px;font-size:14px;white-space:nowrap;transform:translate(-50%,-120%);box-shadow:0 8px 20px rgba(0,0,0,.5)}
+.up{color:var(--ok)}.down{color:#ff8a7d}
+.mv{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}
+.mv h3{font-size:20px;margin:0 0 6px}
+.mvr{display:flex;width:100%;gap:10px;align-items:center;text-align:left;background:transparent;border:0;border-bottom:1px solid var(--line);border-radius:0;min-height:44px;padding:0 4px;font:500 16px/1.3 var(--fb);letter-spacing:0;box-shadow:none!important}
+.mvr:hover{background:rgba(255,106,31,.07)}
+.mvr .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wl{margin-top:14px}
+.wrow{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(130px,auto) 126px minmax(0,1.5fr) auto;gap:14px;align-items:center;padding:12px 10px;border-bottom:1px solid var(--line);border-radius:8px}
+.wrow.hit{background:linear-gradient(90deg,rgba(255,181,71,.13),rgba(255,181,71,.02));box-shadow:inset 3px 0 0 var(--gold)}
+.wn{display:flex;flex-direction:column;gap:3px}
+.lnk{background:none;border:0;padding:0;min-height:0;text-align:left;font:700 17px/1.25 var(--fb);letter-spacing:0;color:var(--ink);text-decoration:underline;text-decoration-color:#5a3d28;text-underline-offset:3px;box-shadow:none!important}
+.lnk:hover{color:var(--gold)}
+.wmsg{color:var(--gold);font-weight:700;font-size:15px}
+.wv{display:flex;flex-direction:column;font-variant-numeric:tabular-nums}.wv span{font-size:14px}
+.spk{width:120px;height:34px;display:block}
+.wa{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.wa label{display:inline-flex;align-items:center;gap:6px;color:var(--mute);font-size:14px}
+.wa input{width:6.5em;min-height:38px;padding:6px 8px}.wa select{min-height:38px;padding:6px 8px}
+.wx{min-height:38px;padding:0 12px}
+.bell{display:inline-block;background:var(--gold);color:#1a0a02;border-radius:99px;padding:0 8px;font-size:13px;margin-left:4px;letter-spacing:0}
+@media(max-width:820px){.wrow{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:'n x' 'v s' 'a a';gap:8px 12px}.wn{grid-area:n}.wx{grid-area:x;align-self:start;justify-self:end}.wv{grid-area:v}.ws{grid-area:s;justify-self:end}.wa{grid-area:a}.wa input{width:5.5em}}
 /* Handel-Ergebnis an Theme anpassen */
 .vbox{border-radius:12px}
 .vbox.ok{background:linear-gradient(90deg,rgba(127,224,160,.12),rgba(127,224,160,.03))}
