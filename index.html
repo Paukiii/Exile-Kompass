@@ -161,16 +161,17 @@ select,input[type=text],input[type=number],input[type=search],textarea{backgroun
 <section class="ttab" id="tt-hist">
  <div class="card">
   <h2>Preisverlauf</h2>
-  <p class="mute" style="margin-top:0">So hat sich der Preis eines Items entwickelt. Jede Stunde kommt ein neuer Punkt von poe.ninja dazu. Fahr mit der Maus über die Kurve, dann siehst du den genauen Wert.</p>
+  <p class="mute" style="margin-top:0">So hat sich der Preis eines Items an der Currency Exchange entwickelt. Jede Kerze zeigt eine Stunde oder einen ganzen Tag: der Balken reicht vom tiefsten bis zum höchsten Preis, der Punkt ist der Durchschnitt. Fahr mit der Maus drüber, dann siehst du die genauen Werte.</p>
   <div id="h_off" class="ask" hidden></div>
   <div id="h_main">
    <div class="hbar">
     <div class="combo hcombo"><input id="h_item" type="text" role="combobox" aria-expanded="false" aria-controls="h_list" placeholder="Item suchen, z. B. Divine Orb" autocomplete="off" spellcheck="false" aria-label="Item"><button id="h_dd" type="button" aria-label="Alle Items anzeigen">▾</button><div id="h_list" class="cl" role="listbox" hidden></div></div>
-    <div class="seg" id="h_rng" role="group" aria-label="Zeitraum"><button data-r="h">3 Tage</button><button data-r="d">90 Tage</button></div>
+    <div class="rng" id="h_rng" role="group" aria-label="Zeitraum"><span class="rl">Stunden</span><div class="seg"><button data-r="1h">Letzte Stunde</button><button data-r="4h">4 Std.</button><button data-r="12h">12 Std.</button></div><span class="rl">Tage</span><div class="seg"><button data-r="7d">7 Tage</button><button data-r="30d">30 Tage</button><button data-r="90d">90 Tage</button></div></div>
     <div class="seg" id="h_unit" role="group" aria-label="Einheit"><button data-u="ex">in Exalted</button><button data-u="div">in Divine</button></div>
    </div>
    <div class="hstats" id="h_stats"></div>
    <div class="chart" id="h_chart"></div>
+   <p class="mute" id="h_src" style="margin:8px 0 0;font-size:14px"></p>
    <div class="row"><button id="h_star">☆ Auf die Merkliste</button><span id="h_msg" class="mute"></span></div>
   </div>
  </div>
@@ -834,7 +835,24 @@ function nsMerged(lv){
  });
  return out.filter(Boolean).join('\n\n')+'\n';
 }
-function genFile(){
+/* Namen, die das Spiel nicht (mehr) kennt. Ein unbekannter BaseType lässt PoE2 den GANZEN Filter ablehnen,
+   deshalb werden sie beim Erzeugen entfernt; Blöcke, die dadurch leer würden, fallen ganz weg. */
+const BAD_BASES=new Set(['Crimson Copper','Crimson Iron','Crimson Leather','Crimson Silver','Scarlet Hide']);
+function cleanBases(txt){
+ const L=txt.split('\n'),out=[];let blk=null,drop=false;
+ const flush=()=>{if(blk){if(!drop)out.push(...blk);blk=null;drop=false}};
+ for(const l of L){
+  if(/^(Show|Hide|Minimal)\b/.test(l)){flush();blk=[l];continue}
+  if(blk&&(l.trim()===''||/^#/.test(l)&&!/^\s/.test(l))){flush();out.push(l);continue}
+  let x=l;
+  if(/^\s*BaseType\b/.test(l)){
+   const names=[...l.matchAll(/"([^"]*)"/g)].map(m=>m[1]);
+   if(names.some(n=>BAD_BASES.has(n))){const keep=names.filter(n=>!BAD_BASES.has(n));
+    if(!keep.length)drop=true;else x=l.replace(/^(\s*BaseType\s*(==)?\s*).*$/,(m,a)=>a+keep.map(n=>`"${n}"`).join(' '))}}
+  if(blk)blk.push(x);else out.push(x)}
+ flush();return out.join('\n')}
+function genFile(){return cleanBases(genFileRaw())}
+function genFileRaw(){
  const lv=LV(),ns=nsMerged(lv);
  const [p0,p1,p2]=PH();
  return `#===============================================================================================================
@@ -1228,6 +1246,7 @@ async function boot(){
  drawProf();drawClass();drawStages();drawRules();drawPicked();drawQuick();drawStyles();
  $('code').value=S.code||'';
  DATA=JSON.parse(document.getElementById('d-data').textContent);
+ DATA.items=DATA.items.filter(i=>!BAD_BASES.has(i[0]));
  DATA.bases.forEach(b=>BASE[b[0]]=b);
  $('qc').innerHTML+=[...new Set(DATA.items.map(i=>i[1]))].sort().map(c=>`<option>${esc(c)}</option>`).join('');
  drawList();drawSets();drawClass();
@@ -1244,7 +1263,7 @@ boot();
 const $=i=>document.getElementById(i);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /* ---------- Live-Updater für das Programm selbst ---------- */
-const BUILD='2026-12-18.6';
+const BUILD='2026-12-18.7';
 async function checkVersion(){if(!/^https?:$/.test(location.protocol))return;
  try{const r=await fetch('version.json',{cache:'no-store'});if(!r.ok)return;const v=await r.json();
   if(v.build&&v.build!==BUILD&&sessionStorage.getItem('upd-skip')!==v.build){$('upd').hidden=false;$('updb').onclick=()=>location.reload();$('updx').onclick=()=>{$('upd').hidden=true;try{sessionStorage.setItem('upd-skip',v.build)}catch(e){}}}}catch(e){}}
@@ -1353,41 +1372,47 @@ if(T.rates.ex)$('r_ex').value=T.rates.ex;if(T.rates.ch)$('r_ch').value=T.rates.c
 $('u_amt').value=T.u.v;$('u_cur').value=T.u.c;$('a_amt').value=T.a.v;$('a_cur').value=T.a.c;$('b_amt').value=T.b.v;$('b_cur').value=T.b.c;
 
 /* ================= Preisverlauf & Merkliste ================= */
-T.h=Object.assign({n:'Divine Orb',r:'h',u:'ex'},T.h||{});
+T.h=Object.assign({n:'Divine Orb',r:'12h',u:'ex'},T.h||{});
 T.watch=Array.isArray(T.watch)?T.watch:[];
 T.wn=T.wn||{};
 let HIST=null,histP=null;
+const RANGES={'1h':['h',1,'Letzte Stunde'],'4h':['h',4,'Letzte 4 Std.'],'12h':['h',12,'Letzte 12 Std.'],'7d':['d',7,'7 Tage'],'30d':['d',30,'30 Tage'],'90d':['d',90,'90 Tage']};
+if(!RANGES[T.h.r])T.h.r=T.h.r==='d'?'30d':'12h';
 async function loadHist(force){
  if(!ONLINE)return null;
  if(HIST&&!force)return HIST;
  if(histP&&!force)return histP;
  histP=(async()=>{try{const r=await fetch('data/history.json',{cache:'no-cache'});if(!r.ok)return null;const j=await r.json();
-  if(j&&j.v===1&&j.h&&j.d){HIST=j;return j}}catch(e){}return null})();
+  if(j&&j.v===2&&j.h&&j.d){HIST=j;return j}}catch(e){}return null})();
  const res=await histP;histP=null;return res}
 const DIV='Divine Orb';
-/* Punkte einer Kurve: [{t,y}] */
-function series(n,rng,unit){
- const S=HIST&&HIST[rng];if(!S)return [];
- const out=[];
- for(let i=0;i<S.t.length;i++){
-  const t=rng==='h'?S.t[i]*1000:Date.parse(S.t[i]+'T12:00:00Z'),r=S.r[i];let y=null;
-  if(n===DIV)y=r?r[0]:null;
-  else{const p=S.p[n]?.[i];if(p!=null)y=unit==='div'?p:(r?p*r[0]:null)}
-  if(y!=null&&isFinite(y))out.push({t,y})}
- return out}
 const unitOf=(n,u)=>n===DIV?'ex':u;
-/* Veränderung in % über die letzten X Stunden (aus dem Stunden-Verlauf) */
+/* Kerzen eines Zeitraums: [{t,y,lo,hi,v,n}] – y = Durchschnitt, lo/hi = tiefster/höchster Preis, v = Umsatz in Divine */
+function series(n,rk,unit){
+ const [src,N]=RANGES[rk]||RANGES['12h'],S=HIST&&HIST[src];if(!S||!S.t.length)return [];
+ const key=i=>src==='h'?S.t[i]*1000:Date.parse(S.t[i]+'T00:00:00Z');
+ const lastK=key(S.t.length-1),from=lastK-(N-1)*(src==='h'?36e5:864e5);
+ const out=[];
+ for(let i=0;i<S.t.length;i++){const t=key(i);if(t<from)continue;
+  const r=S.r[i];let p=null;
+  if(n===DIV){if(r)p={y:r[0],lo:r[1],hi:r[2],v:src==='d'&&r[3]?r[3]:null}}
+  else{const a=S.p[n]?.[i];if(a){const f=unit==='div'?1:(r?r[0]:null);if(f)p={y:a[0]*f,lo:a[1]*f,hi:a[2]*f,v:a[3]}}}
+  if(p&&isFinite(p.y))out.push(Object.assign({t,n:S.n?S.n[i]:null},p))}
+ return out}
+/* Veränderung in % über die letzten X Stunden (Durchschnittspreise, in Exalted) */
 function changeH(n,hours=24,unit='ex'){
- const s=series(n,'h',unitOf(n,unit));if(s.length<2)return null;
- const last=s[s.length-1],lim=last.t-hours*36e5+60e3;let ref=null;
- for(const p of s){if(p.t<=lim)ref=p;else break}
- if(!ref)return null;return (last.y/ref.y-1)*100}
+ const S=HIST&&HIST.h;if(!S||S.t.length<2)return null;
+ const u=unitOf(n,unit),val=i=>{const r=S.r[i];if(n===DIV)return r?r[0]:null;const a=S.p[n]?.[i];return a&&(u==='div'||r)?a[0]*(u==='div'?1:r[0]):null};
+ let li=-1;for(let i=S.t.length-1;i>=0;i--)if(val(i)!=null){li=i;break}if(li<0)return null;
+ const lim=S.t[li]-hours*3600;let ri=-1;for(let i=0;i<=li;i++)if(S.t[i]<=lim&&val(i)!=null)ri=i;
+ if(ri<0)return null;return (val(li)/val(ri)-1)*100}
+const vol24=n=>{const S=HIST&&HIST.h;if(!S||!S.p[n])return 0;const lim=S.t[S.t.length-1]-24*3600;let s=0;S.t.forEach((t,i)=>{const a=S.p[n][i];if(t>lim&&a)s+=a[3]||0});return s};
 const pct=v=>v==null?'<span class="mute">–</span>':`<span class="${v>0.05?'up':v<-0.05?'down':'mute'}">${v>0?'▲ +':v<0?'▼ ':''}${fmt(v)} %</span>`;
 const nowVal=(n,unit)=>{const lp=LIVE&&LIVE.items[n];if(!lp||!ok())return null;const d=n===DIV?1:lp.d;return unitOf(n,unit)==='div'?d:d*R().ex};
 const uShort=u=>u==='div'?'Div':'Ex';
 
-/* ---------- kleiner Such-Dropdown (wie beim Verkaufen) ---------- */
-function names(){const s=new Set();if(LIVE)Object.keys(LIVE.items).forEach(n=>s.add(n));if(HIST)Object.keys(HIST.h.p).forEach(n=>s.add(n));s.add(DIV);return [...s].sort((a,b)=>a.localeCompare(b,'de'))}
+/* ---------- kleiner Such-Dropdown ---------- */
+function names(){const s=new Set();if(LIVE)Object.keys(LIVE.items).forEach(n=>s.add(n));if(HIST){Object.keys(HIST.h.p).forEach(n=>s.add(n));Object.keys(HIST.d.p).forEach(n=>s.add(n))}s.add(DIV);return [...s].sort((a,b)=>a.localeCompare(b,'de'))}
 function combo(inp,dd,list,pick){
  let act=-1,rows=[];
  const open=allI=>{const q=allI?'':inp.value.trim().toLowerCase();rows=names().filter(n=>!q||n.toLowerCase().includes(q));
@@ -1409,65 +1434,72 @@ function combo(inp,dd,list,pick){
  document.addEventListener('mousedown',e=>{if(!inp.closest('.combo').contains(e.target))close()});
 }
 
-/* ---------- Kurve (SVG, ohne Bibliothek) ---------- */
+/* ---------- Kerzen-Diagramm (SVG, ohne Bibliothek) ---------- */
 function drawChart(el,pts,unit,hourly){
- if(pts.length<2){el.innerHTML=`<div class="empty">${pts.length?'Erst ein Messpunkt da. ':''}Der Verlauf sammelt sich gerade erst – jede Stunde kommt ein Punkt dazu. Schau in ein paar Stunden nochmal rein.</div>`;return}
- const W=Math.max(300,Math.round(el.clientWidth-12)||760),H=W<560?220:260,L=W<560?46:56,Rr=14,Tp=14,B=30;
- const t0=pts[0].t,t1=pts[pts.length-1].t;let lo=Math.min(...pts.map(p=>p.y)),hi=Math.max(...pts.map(p=>p.y));
- if(hi-lo<hi*0.002){hi*=1.01;lo*=0.99}const pad=(hi-lo)*0.08;lo-=pad;hi+=pad;if(lo<0)lo=0;
- const X=t=>L+(t-t0)/(t1-t0||1)*(W-L-Rr),Y=y=>Tp+(1-(y-lo)/(hi-lo||1))*(H-Tp-B);
- const line=pts.map((p,i)=>`${i?'L':'M'}${X(p.t).toFixed(1)},${Y(p.y).toFixed(1)}`).join('');
- const area=`${line}L${X(t1).toFixed(1)},${H-B}L${X(t0).toFixed(1)},${H-B}Z`;
+ if(!pts.length){el.innerHTML='<div class="empty">Für diesen Zeitraum gibt es noch keine Handelsdaten. Entweder wurde das Item nicht gehandelt, oder der Verlauf wird gerade noch aufgefüllt.</div>';return}
+ const W=Math.max(300,Math.round(el.clientWidth-12)||760),H=W<560?230:280,L=W<560?46:58,Rr=14,Tp=16,B=32;
+ let lo=Math.min(...pts.map(p=>p.lo)),hi=Math.max(...pts.map(p=>p.hi));
+ if(hi-lo<hi*0.004){hi*=1.01;lo*=0.99}const pad=(hi-lo)*0.1;lo=Math.max(0,lo-pad);hi+=pad;
+ const n=pts.length,step=(W-L-Rr)/n,bw=Math.max(3,Math.min(40,step*0.55));
+ const X=i=>L+step*(i+0.5),Y=y=>Tp+(1-(y-lo)/(hi-lo||1))*(H-Tp-B);
+ const df=t=>new Date(t).toLocaleString('de-DE',hourly?{hour:'2-digit',minute:'2-digit'}:{day:'2-digit',month:'2-digit'});
+ const dfl=t=>new Date(t).toLocaleString('de-DE',hourly?{weekday:'short',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}:{weekday:'short',day:'2-digit',month:'2-digit',year:'numeric'});
  const ticks=[0,0.5,1].map(f=>lo+(hi-lo)*f);
- const df=t=>new Date(t).toLocaleString('de-DE',hourly?{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}:{day:'2-digit',month:'2-digit'});
- const last=pts[pts.length-1];
- el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Preisverlauf"><defs><linearGradient id="hg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff7a2a" stop-opacity=".38"/><stop offset="1" stop-color="#ff7a2a" stop-opacity="0"/></linearGradient></defs>
+ const every=Math.max(1,Math.ceil(n/(W<560?4:8)));
+ const line=n>1?pts.map((p,i)=>`${i?'L':'M'}${X(i).toFixed(1)},${Y(p.y).toFixed(1)}`).join(''):'';
+ el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Preisverlauf als Kerzen">
   ${ticks.map(v=>`<line x1="${L}" x2="${W-Rr}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" stroke="#33271f" stroke-dasharray="3 5"/><text x="${L-8}" y="${(Y(v)+4).toFixed(1)}" text-anchor="end" fill="#a8998b" font-size="12">${fmt(v)}</text>`).join('')}
-  <text x="${L}" y="${H-8}" fill="#a8998b" font-size="12">${df(t0)}</text><text x="${W-Rr}" y="${H-8}" fill="#a8998b" font-size="12" text-anchor="end">${df(t1)}</text>
-  <path d="${area}" fill="url(#hg)"/><path d="${line}" fill="none" stroke="#ff8a2a" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
-  <circle cx="${X(last.t).toFixed(1)}" cy="${Y(last.y).toFixed(1)}" r="4.5" fill="#ffc062" stroke="#0a0807" stroke-width="2"/>
-  <g class="hov" visibility="hidden"><line y1="${Tp}" y2="${H-B}" stroke="#ffb547" stroke-opacity=".5"/><circle r="5" fill="#ffb547" stroke="#0a0807" stroke-width="2"/></g>
-  <rect x="${L}" y="${Tp}" width="${W-L-Rr}" height="${H-Tp-B}" fill="transparent" class="hit"/></svg><div class="tip" hidden></div>`;
- const svg=el.querySelector('svg'),g=svg.querySelector('.hov'),tip=el.querySelector('.tip');
- const move=e=>{const b=svg.getBoundingClientRect(),x=(e.clientX-b.left)/b.width*W;const t=t0+(x-L)/(W-L-Rr)*(t1-t0);
-  let p=pts[0];for(const q of pts)if(Math.abs(q.t-t)<Math.abs(p.t-t))p=q;
-  const px=X(p.t),py=Y(p.y);g.setAttribute('visibility','visible');g.querySelector('line').setAttribute('x1',px);g.querySelector('line').setAttribute('x2',px);
-  const c=g.querySelector('circle');c.setAttribute('cx',px);c.setAttribute('cy',py);
-  tip.hidden=false;tip.innerHTML=`<b>${fmt(p.y)} ${uShort(unit)}</b><br><span class="mute">${esc(df(p.t))}</span>`;
-  tip.style.left=(px/W*100)+'%';tip.style.top=(py/H*b.height)+'px'};
+  ${pts.map((p,i)=>i%every===0||i===n-1?`<text x="${X(i).toFixed(1)}" y="${H-10}" text-anchor="middle" fill="#a8998b" font-size="12">${df(p.t)}</text>`:'').join('')}
+  ${pts.map((p,i)=>{const y1=Y(p.hi),y2=Y(p.lo),part=!hourly&&p.n!=null&&p.n<24;return `<g class="cdl${part?' part':''}"><line x1="${X(i).toFixed(1)}" x2="${X(i).toFixed(1)}" y1="${y1.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="#ff8a2a" stroke-opacity=".55" stroke-width="2"/><rect x="${(X(i)-bw/2).toFixed(1)}" y="${y1.toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(2,y2-y1).toFixed(1)}" rx="${Math.min(4,bw/3).toFixed(1)}" fill="#ff7a2a" fill-opacity="${part?'.12':'.24'}" stroke="#ff8a2a" stroke-opacity="${part?'.35':'.6'}"${part?' stroke-dasharray="3 3"':''}/></g>`}).join('')}
+  ${line?`<path d="${line}" fill="none" stroke="#ffc062" stroke-width="2.2" stroke-linejoin="round"/>`:''}
+  ${pts.map((p,i)=>`<circle cx="${X(i).toFixed(1)}" cy="${Y(p.y).toFixed(1)}" r="${n>40?2.5:3.8}" fill="#ffc062" stroke="#0a0807" stroke-width="1.5"/>`).join('')}
+  <line class="hv" y1="${Tp}" y2="${H-B}" stroke="#ffb547" stroke-opacity=".45" visibility="hidden"/>
+  <rect x="${L}" y="${Tp}" width="${W-L-Rr}" height="${H-Tp-B}" fill="transparent" class="hit"/></svg><div class="tip" hidden></div>
+  <p class="mute cleg"><span class="lg1"></span> Ø-Preis <span class="lg2"></span> tiefster bis höchster Preis ${hourly?'der Stunde':'des Tages'}${!hourly&&pts.some(p=>p.n!=null&&p.n<24)?' · <span class="lg3"></span> Tag noch nicht komplett':''}</p>`;
+ const svg=el.querySelector('svg'),hv=svg.querySelector('.hv'),tip=el.querySelector('.tip');
+ const move=e=>{const b=svg.getBoundingClientRect(),x=(e.clientX-b.left)/b.width*W;const i=Math.max(0,Math.min(n-1,Math.floor((x-L)/step)));const p=pts[i];
+  hv.setAttribute('x1',X(i));hv.setAttribute('x2',X(i));hv.setAttribute('visibility','visible');
+  tip.hidden=false;tip.innerHTML=`<b>Ø ${fmt(p.y)} ${uShort(unit)}</b><br>Tief ${fmt(p.lo)} · Hoch ${fmt(p.hi)}${p.v?`<br><span class="mute">gehandelt: ${fmt(p.v)} Div</span>`:''}<br><span class="mute">${esc(dfl(p.t))}${!hourly&&p.n!=null&&p.n<24?` · ${p.n} von 24 Std.`:''}</span>`;
+  const left=X(i)/W*100;tip.style.left=Math.max(14,Math.min(86,left))+'%';tip.style.top=(Y(p.hi)/H*b.height)+'px'};
  svg.querySelector('.hit').addEventListener('pointermove',move);svg.querySelector('.hit').addEventListener('pointerdown',move);
- svg.addEventListener('pointerleave',()=>{g.setAttribute('visibility','hidden');tip.hidden=true});
+ svg.addEventListener('pointerleave',()=>{hv.setAttribute('visibility','hidden');tip.hidden=true});
 }
-function spark(n){const s=series(n,'h',unitOf(n,'ex'));if(s.length<2)return '<span class="mute" style="font-size:13px">Verlauf folgt</span>';
- const W=120,H=34,lo=Math.min(...s.map(p=>p.y)),hi=Math.max(...s.map(p=>p.y)),t0=s[0].t,t1=s[s.length-1].t;
- const pts=s.map(p=>`${((p.t-t0)/(t1-t0||1)*W).toFixed(1)},${(H-3-(p.y-lo)/(hi-lo||1)*(H-6)).toFixed(1)}`).join(' ');
- const up=s[s.length-1].y>=s[0].y;
- return `<svg class="spk" viewBox="0 0 ${W} ${H}" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="${up?'#7fe0a0':'#ff8a7d'}" stroke-width="2" stroke-linejoin="round"/></svg>`}
+function spark(n){
+ const S=HIST&&HIST.h;let pts=[];if(S){const u=unitOf(n,'ex');for(let i=Math.max(0,S.t.length-24);i<S.t.length;i++){const r=S.r[i];let y=null;if(n===DIV)y=r?r[0]:null;else{const a=S.p[n]?.[i];if(a&&r)y=a[0]*r[0]}if(y!=null)pts.push(y)}}
+ if(pts.length<2)return '<span class="mute" style="font-size:13px">Verlauf folgt</span>';
+ const W=120,H=34,lo=Math.min(...pts),hi=Math.max(...pts);
+ const pl=pts.map((y,i)=>`${(i/(pts.length-1)*W).toFixed(1)},${(H-3-(y-lo)/(hi-lo||1)*(H-6)).toFixed(1)}`).join(' ');
+ const up=pts[pts.length-1]>=pts[0];
+ return `<svg class="spk" viewBox="0 0 ${W} ${H}" aria-hidden="true"><polyline points="${pl}" fill="none" stroke="${up?'#7fe0a0':'#ff8a7d'}" stroke-width="2" stroke-linejoin="round"/></svg>`}
 
 /* ---------- Reiter Preisverlauf ---------- */
-function offMsg(){return ONLINE?'Der Preisverlauf konnte nicht geladen werden. Vermutlich ist das stündliche Update gerade erst gestartet. Versuch es später nochmal.':'Preisverlauf und Merkliste gibt es nur in der <b>Online-Version</b>, weil die Preise von poe.ninja kommen. In der Offline-Datei gehen sie nicht.'}
+function offMsg(){return ONLINE?'Der Preisverlauf wird gerade aufgebaut. Schau in ein paar Minuten nochmal rein.':'Preisverlauf und Merkliste gibt es nur in der <b>Online-Version</b>, weil die Daten aus dem Internet kommen. In der Offline-Datei gehen sie nicht.'}
 async function drawHist(){
  if(!$('tt-hist').classList.contains('on'))return;
  if(!ONLINE||!(await loadHist())){$('h_off').hidden=false;$('h_off').innerHTML=offMsg();$('h_main').hidden=true;$('h_movers').innerHTML='';return}
  $('h_off').hidden=true;$('h_main').hidden=false;
- const n=T.h.n,u=unitOf(n,T.h.u),rng=T.h.r;
+ const n=T.h.n,u=unitOf(n,T.h.u),rk=T.h.r,hourly=RANGES[rk][0]==='h';
  if(document.activeElement!==$('h_item'))$('h_item').value=n;
- $('h_rng').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.r===rng));
+ $('h_rng').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.r===rk));
  $('h_unit').querySelectorAll('button').forEach(b=>{b.setAttribute('aria-pressed',b.dataset.u===u);b.disabled=n===DIV});
- const s=series(n,rng,u),now=nowVal(n,u)??(s.length?s[s.length-1].y:null);
- const ys=s.map(p=>p.y),c24=changeH(n,24,u),cAll=s.length>1?(s[s.length-1].y/s[0].y-1)*100:null;
- $('h_stats').innerHTML=`<div><span class="mute">${n===DIV?'1 Divine kostet':'Aktuell'}</span><b>${now!=null?fmt(now)+' '+uShort(u):'–'}</b></div>
-  <div><span class="mute">24 Stunden</span><b>${pct(c24)}</b></div>
-  <div><span class="mute">${rng==='h'?'3 Tage':'Ganzer Zeitraum'}</span><b>${pct(cAll)}</b></div>
-  <div><span class="mute">Tief / Hoch</span><b>${ys.length?fmt(Math.min(...ys))+' / '+fmt(Math.max(...ys)):'–'}</b></div>`;
- drawChart($('h_chart'),s,u,rng==='h');
+ const s=series(n,rk,u),last=s[s.length-1];
+ const lo=s.length?Math.min(...s.map(p=>p.lo)):null,hi=s.length?Math.max(...s.map(p=>p.hi)):null,vol=s.reduce((a,p)=>a+(p.v||0),0);
+ const ch=s.length>1?(last.y/s[0].y-1)*100:null;
+ $('h_stats').innerHTML=`<div><span class="mute">${hourly?'Ø letzte Stunde':'Ø letzter Tag'}</span><b>${last?fmt(last.y)+' '+uShort(u):'–'}</b></div>
+  <div><span class="mute">Veränderung · ${esc(RANGES[rk][2])}</span><b>${s.length>1?pct(ch):'<span class="mute">–</span>'}</b></div>
+  <div><span class="mute">Tief / Hoch</span><b>${lo!=null?fmt(lo)+' / '+fmt(hi):'–'}</b></div>
+  <div><span class="mute">Gehandelt</span><b>${vol?fmt(vol)+' Div':'–'}</b></div>`;
+ drawChart($('h_chart'),s,u,hourly);
+ const c=HIST.cover||{},from=HIST.cx&&HIST.cx.oldest?new Date(HIST.cx.oldest*1000):null;
+ const full=HIST.cx&&HIST.cx.oldest&&HIST.cx.oldest<=Math.floor(Date.now()/36e5)*3600-89*86400;
+ $('h_src').innerHTML=`Quelle: offizielle Currency Exchange von GGG, Liga ${esc(HIST.league||'–')}. Die laufende Stunde fehlt immer, GGG gibt sie erst nach Ablauf frei.${from?` Daten ab ${esc(from.toLocaleString('de-DE',{dateStyle:'short',timeStyle:'short'}))}`:''}${from&&!full?' – ältere Tage werden stündlich nachgeladen.':'.'}`;
  const inW=T.watch.some(w=>w.n===n);$('h_star').textContent=inW?'★ Auf der Merkliste':'☆ Auf die Merkliste';$('h_star').disabled=inW;
  drawMovers();
 }
 function drawMovers(){
- const all=Object.keys(HIST.h.p).filter(n=>!LIVE||!LIVE.items[n]||LIVE.items[n].v>=1);all.push(DIV);
- const ch=all.map(n=>[n,changeH(n,24,'ex')]).filter(x=>x[1]!=null&&isFinite(x[1]));
- if(!ch.length){$('h_movers').innerHTML='<p class="mute">Noch zu wenig Daten. Nach etwa einem Tag Verlauf siehst du hier, was gerade steigt und fällt.</p>';return}
+ const cand=Object.keys(HIST.h.p).filter(n=>vol24(n)>=1);cand.push(DIV);
+ const ch=cand.map(n=>[n,changeH(n,24,'ex')]).filter(x=>x[1]!=null&&isFinite(x[1]));
+ if(!ch.length){$('h_movers').innerHTML='<p class="mute">Noch zu wenig Daten. Sobald ein Tag Verlauf da ist, siehst du hier, was gerade steigt und fällt.</p>';return}
  const up=ch.filter(x=>x[1]>0.05).sort((a,b)=>b[1]-a[1]).slice(0,6),dn=ch.filter(x=>x[1]<-0.05).sort((a,b)=>a[1]-b[1]).slice(0,6);
  const col=(h,arr)=>`<div><h3>${h}</h3>${arr.length?arr.map(([n,v])=>{const nv=nowVal(n,'ex');return `<button class="mvr" data-hn="${esc(n)}"><span class="nm">${esc(n)}</span><span class="mute">${nv!=null?fmt(nv)+' Ex':''}</span>${pct(v)}</button>`}).join(''):'<p class="mute">Nichts Auffälliges.</p>'}</div>`;
  $('h_movers').innerHTML=`<div class="mv">${col('▲ Gestiegen',up)}${col('▼ Gefallen',dn)}</div>`}
@@ -1641,6 +1673,13 @@ body.rbon main.w{padding-bottom:110px}
 .chart .empty{padding:40px 16px;text-align:center;color:var(--mute)}
 .tip{position:absolute;pointer-events:none;background:#120e0c;border:1px solid #ff7a2a;border-radius:8px;padding:5px 10px;font-size:14px;white-space:nowrap;transform:translate(-50%,-120%);box-shadow:0 8px 20px rgba(0,0,0,.5)}
 .up{color:var(--ok)}.down{color:#ff8a7d}
+.rng{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;flex-basis:100%}
+.rng .rl{font:700 13px/1 var(--fc);letter-spacing:.12em;text-transform:uppercase;color:var(--mute)}
+.cleg{margin:6px 8px 4px;font-size:13px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.cleg span{display:inline-block;vertical-align:middle}
+.lg1{width:9px;height:9px;border-radius:50%;background:#ffc062}
+.lg2{width:10px;height:16px;border-radius:3px;background:rgba(255,122,42,.24);border:1px solid rgba(255,138,42,.6);margin-left:10px}
+.lg3{width:10px;height:16px;border-radius:3px;border:1px dashed rgba(255,138,42,.5);margin-left:10px}
 .mv{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}
 .mv h3{font-size:20px;margin:0 0 6px}
 .mvr{display:flex;width:100%;gap:10px;align-items:center;text-align:left;background:transparent;border:0;border-bottom:1px solid var(--line);border-radius:0;min-height:44px;padding:0 4px;font:500 16px/1.3 var(--fb);letter-spacing:0;box-shadow:none!important}

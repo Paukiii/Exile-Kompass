@@ -2,7 +2,7 @@
 // Läuft stündlich in GitHub Actions (siehe .github/workflows/deploy.yml).
 // poe.ninja bittet darum, Anfragen über einen eigenen Server zu leiten und einen
 // aussagekräftigen User-Agent zu senden – genau das passiert hier.
-import { writeFile, mkdir, readFile } from 'node:fs/promises';
+import { writeFile, mkdir } from 'node:fs/promises';
 
 const BASE = process.env.NINJA_BASE || 'https://poe.ninja';
 const REPO = process.env.GITHUB_REPOSITORY || 'local/poe2-helfer';
@@ -73,35 +73,4 @@ const DIR = OUT.split('/').slice(0, -1).join('/') || '.';
 await mkdir(DIR, { recursive: true });
 await writeFile(OUT, JSON.stringify(out));
 
-// ---------- Preisverlauf: 3 Tage stündlich + 90 Tage täglich ----------
-// Die Seite wird bei jedem Lauf neu gebaut, deshalb holen wir den bisherigen Verlauf
-// von der veröffentlichten Seite und hängen den neuen Stand an.
-const HOURS = 72, DAYS = 90;
-let hist = null;
-try {
-  if (process.env.HIST_SRC) hist = JSON.parse(await readFile(process.env.HIST_SRC, 'utf8'));
-  else { const r = await fetch(PAGES + 'data/history.json', { headers: { 'User-Agent': UA } }); if (r.ok) hist = await r.json(); }
-} catch { hist = null; }
-if (!hist || hist.v !== 1) hist = null;
-const fresh = out && out.updated && !out.error && out.rates && Object.keys(out.items || {}).length;
-if (fresh) {
-  if (!hist || hist.league !== out.league) hist = { v: 1, league: out.league, h: { t: [], r: [], p: {} }, d: { t: [], r: [], p: {} } };
-  const now = new Date(out.updated);
-  const add = (S, key, max) => {
-    const same = S.t.length && S.t[S.t.length - 1] === key;
-    if (!same) { S.t.push(key); S.r.push(null); for (const n in S.p) S.p[n].push(null); }
-    const i = S.t.length - 1;
-    S.r[i] = [out.rates.ex, out.rates.ch];
-    for (const [n, it] of Object.entries(out.items)) {
-      if (!S.p[n]) S.p[n] = new Array(S.t.length).fill(null);
-      S.p[n][i] = +it.d.toPrecision(4);
-    }
-    const cut = Math.max(0, S.t.length - max);
-    if (cut) { S.t.splice(0, cut); S.r.splice(0, cut); for (const n in S.p) S.p[n].splice(0, cut); }
-    for (const n in S.p) if (S.p[n].every(x => x === null)) delete S.p[n];
-  };
-  add(hist.h, Math.floor(now.getTime() / 3600000) * 3600, HOURS);   // Stunde (Unix-Sekunden)
-  add(hist.d, now.toISOString().slice(0, 10), DAYS);                  // Tag (UTC)
-  hist.updated = out.updated;
-}
-if (hist) { await writeFile(DIR + '/history.json', JSON.stringify(hist)); console.log(`Verlauf: ${hist.h.t.length} Stunden, ${hist.d.t.length} Tage`); }
+// Der Preisverlauf kommt jetzt aus der offiziellen Currency Exchange: scripts/cx-history.mjs
