@@ -667,7 +667,7 @@ $('cls').onchange=e=>{S.cls=e.target.value;defaults();drawClass();save()};
 $('subs').onchange=e=>{const k=e.target.dataset.a;if(!k)return;S.attrs=e.target.checked?[...new Set([...S.attrs,k])]:S.attrs.filter(x=>x!==k);syncSubs();drawClass();save()};
 $('weaps').onchange=e=>{const k=e.target.dataset.w;S.weaps=e.target.checked?[...S.weaps,k]:S.weaps.filter(x=>x!==k);save()};
 function drawSets(){
- $('setcard').hidden=!S.sets.length;
+ $('setcard').hidden=true; /* Karte ausgeblendet – Zuordnung läuft automatisch im Hintergrund */
  $('sets').innerHTML=S.sets.map((s,i)=>`<div class="setrow"><div><b>${esc(s.t)}</b><div class="mute">${s.slots.map(x=>esc(x.b)+(x.u?' <span style="color:#e0913a">(Unique: '+esc(x.n)+')</span>':'')).join(' · ')}</div></div>
   <select data-i="${i}" aria-label="Abschnitt für ${esc(s.t)}">${STAGES.map(([k,l])=>`<option value="${k}"${S.map[i]===k?' selected':''}>${l}</option>`).join('')}</select></div>`).join('');
 }
@@ -1271,7 +1271,7 @@ boot();
 const $=i=>document.getElementById(i);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /* ---------- Live-Updater für das Programm selbst ---------- */
-const BUILD='2026-12-18.4';
+const BUILD='2026-12-18.5';
 async function checkVersion(){if(!/^https?:$/.test(location.protocol))return;
  try{const r=await fetch('version.json',{cache:'no-store'});if(!r.ok)return;const v=await r.json();
   if(v.build&&v.build!==BUILD&&sessionStorage.getItem('upd-skip')!==v.build){$('upd').hidden=false;$('updb').onclick=()=>location.reload();$('updx').onclick=()=>{$('upd').hidden=true;try{sessionStorage.setItem('upd-skip',v.build)}catch(e){}}}}catch(e){}}
