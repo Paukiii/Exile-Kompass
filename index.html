@@ -1267,7 +1267,7 @@ boot();
 const $=i=>document.getElementById(i);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /* ---------- Live-Updater für das Programm selbst ---------- */
-const BUILD='2026-12-19.5';
+const BUILD='2026-12-19.6';
 async function checkVersion(){if(!/^https?:$/.test(location.protocol))return;
  try{const r=await fetch('version.json',{cache:'no-store'});if(!r.ok)return;const v=await r.json();
   if(v.build&&v.build!==BUILD&&sessionStorage.getItem('upd-skip')!==v.build){$('upd').hidden=false;$('updb').onclick=()=>location.reload();$('updx').onclick=()=>{$('upd').hidden=true;try{sessionStorage.setItem('upd-skip',v.build)}catch(e){}}}}catch(e){}}
@@ -1279,7 +1279,7 @@ async function loadNews(){
   let seen=null;try{seen=+localStorage.getItem('ek_news_seen2')||null}catch(e){}   /* Zeitpunkt der neuesten gesehenen Meldung */
   const tOf=x=>Date.parse(x.date)||0,max=Math.max(...it.map(tOf));
   $('newslist').innerHTML=it.map(x=>{const d=x.date?new Date(x.date).toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric'}):'';const nw=seen&&tOf(x)>seen;
-   return `<li><a href="${esc(x.url)}" target="_blank" rel="noopener"><span class="ntag ${x.kind==='patch'?'p':'n'}">${x.kind==='patch'?'Patch':'News'}</span><span class="nt">${esc(x.title)}</span>${nw?'<span class="nnew">NEU</span>':''}<span class="nd">${esc(d)}</span></a></li>`}).join('');
+   return `<li><a href="${esc(x.url)}" target="_blank" rel="noopener"><span class="ntag ${x.kind==='patch'?'p':'n'}">${x.kind==='patch'?'Patch':'News'}</span><span class="nt">${esc(x.title)}${x.sum?`<small class="ns">${esc(x.sum)}</small>`:''}</span>${nw?'<span class="nnew">NEU</span>':''}<span class="nd">${esc(d)}</span></a></li>`}).join('');
   $('newsbox').hidden=false;
   try{localStorage.setItem('ek_news_seen2',String(Math.max(max,seen||0)))}catch(e){}
  }catch(e){}}
@@ -1702,7 +1702,8 @@ nav button[aria-selected=true]::after{content:"";position:absolute;left:10px;rig
 #newslist a:hover{background:rgba(255,106,31,.07)}#newslist a:hover .nt{color:var(--gold)}
 .ntag{flex:none;min-width:58px;text-align:center;font:700 12px/1 var(--fc);letter-spacing:.1em;text-transform:uppercase;padding:5px 8px;border-radius:5px}
 .ntag.p{background:rgba(255,106,31,.16);color:#ffb070}.ntag.n{background:rgba(111,190,255,.12);color:#9fd0ff}
-.nt{flex:1;min-width:0;font-weight:500}
+.nt{flex:1;min-width:0;font-weight:500}.ns{display:block;font-weight:400;font-size:14px;line-height:1.45;color:var(--mute);margin-top:3px}
+#newslist a{align-items:flex-start}.ntag,.nnew{margin-top:2px}.nd{margin-top:2px}
 .nnew{flex:none;background:var(--gold);color:#1a0a02;font:700 11px/1 var(--fc);letter-spacing:.1em;padding:4px 7px;border-radius:99px}
 .nd{flex:none;color:var(--mute);font-size:14px;font-variant-numeric:tabular-nums}
 @media(max-width:600px){#newslist a{flex-wrap:wrap;gap:6px 10px}.nt{flex-basis:100%;order:2}.nd{margin-left:auto}}

@@ -14,7 +14,19 @@ const BASE = process.env.FORUM_BASE || 'https://www.pathofexile.com/forum/view-f
 const OUT = process.env.OUT_NEWS || 'data/news.json';
 const FORUMS = [['2211', 'news'], ['2212', 'patch']];
 const KEEP = 12;
-const STEAM = process.env.STEAM_URL || 'https://api.steampowered.com/ISteamNews/GetNewsForApp/v2/?appid=2694490&count=20&maxlength=1&feeds=steam_community_announcements';
+const STEAM = process.env.STEAM_URL || 'https://api.steampowered.com/ISteamNews/GetNewsForApp/v2/?appid=2694490&count=20&maxlength=600&feeds=steam_community_announcements';
+// Kurzfassung: Markup (BBCode, HTML, Steam-Platzhalter, Links) raus, ~220 Zeichen bis Satz- oder Wortende
+export function summarize(raw) {
+  if (!raw) return null;
+  let t = dec(String(raw)
+    .replace(/\{STEAM_CLAN_IMAGE\}[^\s]*/g, ' ').replace(/\[img[^\]]*\][\s\S]*?\[\/img\]/gi, ' ').replace(/\[previewyoutube[^\]]*\][\s\S]*?\[\/previewyoutube\]/gi, ' ')
+    .replace(/\[\/?[a-z0-9*]+(?:=[^\]]*)?\]/gi, ' ').replace(/<br\s*\/?>/gi, ' ').replace(/<[^>]+>/g, ' ').replace(/https?:\/\/\S+/g, ' '));
+  t = t.replace(/\s*\.\.\.\s*$/, '').trim();
+  if (t.length < 25) return null;
+  if (t.length <= 230) return t;
+  const cut = t.slice(0, 230), dot = Math.max(cut.lastIndexOf('. '), cut.lastIndexOf('! '), cut.lastIndexOf('? '));
+  return dot > 90 ? cut.slice(0, dot + 1) : cut.replace(/\s+\S*$/, '') + ' …';
+}
 const kindOf = (title, dflt) => /patch notes|hotfix|restart|patch\b|\b\d+\.\d+\.\d+[a-z]?\b/i.test(title) ? 'patch' : dflt;
 
 const dec = s => s.replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#0?39;|&apos;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&nbsp;/g, ' ').replace(/&mdash;/g, '—').replace(/&ndash;/g, '–').replace(/&hellip;/g, '…').replace(/&[lr]squo;/g, "'").replace(/&[lr]dquo;/g, '"').replace(/&#(\d+);/g, (m, n) => String.fromCharCode(+n)).replace(/\s+/g, ' ').trim();
@@ -50,7 +62,7 @@ try {
     : await (async () => { const r = await fetch(STEAM, { headers: { 'User-Agent': UA } }); if (!r.ok) throw new Error(r.status); return r.json(); })();
   const st = (j.appnews?.newsitems || []).filter(n => n.title && n.url).map(n => ({
     id: 's' + n.gid, title: dec(n.title), url: n.url.replace(/^http:/, 'https:'),
-    date: n.date ? new Date(n.date * 1000).toISOString() : null, kind: kindOf(n.title, 'news') }));
+    date: n.date ? new Date(n.date * 1000).toISOString() : null, kind: kindOf(n.title, 'news'), sum: summarize(n.contents) }));
   if (st.length) { ok++; all.push(...st); }
   console.log(`Steam: ${st.length} Einträge`);
 } catch (e) { console.warn('Steam nicht geladen:', e.message); }
@@ -70,6 +82,30 @@ const norm = t => t.toLowerCase().replace(/[^a-z0-9]+/g, '');
 const byKey = new Map();
 for (const it of [...all, ...(ok < tried && prev?.items ? prev.items : [])]) { const k = norm(it.title); if (!byKey.has(k)) byKey.set(k, it); }
 const items = [...byKey.values()].sort((a, b) => (Date.parse(b.date) || 0) - (Date.parse(a.date) || 0)).slice(0, KEEP);
+// Forum-Einträge ohne Kurzfassung: ersten Beitrag holen (höchstens 6 pro Lauf, Ergebnis wird gemerkt)
+const known = new Map((prev?.items || []).filter(x => x.sum).map(x => [String(x.id), x.sum]));
+let fetched = 0;
+for (const it of items) {
+  if (it.sum) continue;
+  if (known.has(String(it.id))) { it.sum = known.get(String(it.id)); continue; }
+  if (String(it.id).startsWith('s') || fetched >= 6) continue;
+  fetched++;
+  try {
+    const html = process.env.FORUM_DIR ? await readFile(`${process.env.FORUM_DIR}/t${it.id}.html`, 'utf8')
+      : await (async () => { const r = await fetch(it.url, { headers: { 'User-Agent': UA, Accept: 'text/html' } }); if (!r.ok) throw new Error(r.status); return r.text(); })();
+    const m = html.match(/<div class="content">([\s\S]*?)<\/div>/);
+    it.sum = summarize(m ? m[1] : null);
+  } catch (e) { console.warn('Beitrag nicht geladen:', it.id, e.message); }
+}
+// Titel nicht doppelt: fängt die Kurzfassung mit dem Titel an, wird er abgeschnitten
+for (const it of items) {
+  if (!it.sum) continue;
+  for (const t of [it.title, it.title.replace(/\s*patch notes$/i, '')]) {
+    if (t.length > 3 && it.sum.toLowerCase().startsWith(t.toLowerCase())) { it.sum = it.sum.slice(t.length).replace(/^[\s:—–-]*(patch notes)?[\s:—–-]*/i, '').trim(); break; }
+  }
+  it.sum = it.sum.replace(/\s+(here|hier)\s*:\s*/gi, '. ').replace(/\.\s*\./g, '.').trim() || null;
+  if (it.sum && it.sum.length < 25) it.sum = null;
+}
 const out = items.length ? { updated: new Date().toISOString(), items } : (prev || { updated: null, items: [] });
 await mkdir(OUT.split('/').slice(0, -1).join('/') || '.', { recursive: true });
 await writeFile(OUT, JSON.stringify(out));
