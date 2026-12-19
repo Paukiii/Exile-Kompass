@@ -1,4 +1,4 @@
-// PoE2 Helfer – Service Worker
+// Exile Kompass – Service Worker
 // Online: immer zuerst das Neueste vom Server holen (Programm, Preise, Verlauf).
 // Offline: die zuletzt geladene Version aus dem Zwischenspeicher zeigen.
 const C = 'poe2-helfer-v1';

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>PoE2 Helfer – Lootfilter &amp; Handel</title>
+<title>Exile Kompass – Lootfilter &amp; Handel für PoE2</title>
 <meta name="theme-color" content="#0a0807">
 <script>/* App-Dateien nur in der Online-Version (die Offline-Datei hat sie nicht) */if(/^https?:$/.test(location.protocol))document.write('<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="favicon.png" type="image/png"><link rel="apple-touch-icon" href="icon-192.png">')</script>
 <link href="https://fonts.googleapis.com/css2?family=Grenze+Gotisch:wght@600;800&family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
@@ -40,13 +40,13 @@ select,input[type=text],input[type=number],input[type=search],textarea{backgroun
 .tile em{margin-top:auto;font-style:normal;color:var(--gold);font-weight:700}
 #home footer{margin-top:auto;padding:30px 0;color:var(--mute);font-size:14px}
 </style>
-<div id="upd" hidden><div class="w"><span>Es gibt eine neue Version vom PoE2 Helfer.</span><button class="pri" id="updb">Jetzt neu laden</button><button id="updx">Später</button></div></div>
+<div id="upd" hidden><div class="w"><span>Es gibt eine neue Version vom Exile Kompass.</span><button class="pri" id="updb">Jetzt neu laden</button><button id="updx">Später</button></div></div>
 <style>#upd{position:fixed;left:0;right:0;top:0;z-index:20;background:#2a1f10;border-bottom:2px solid var(--gold);padding:8px 0;box-shadow:0 8px 20px rgba(0,0,0,.5)}#upd[hidden]{display:none}#upd .w{display:flex;flex-wrap:wrap;gap:10px;align-items:center}#upd span{flex:1 1 220px;font-weight:700}#upd button{min-height:38px}</style>
 <section id="home">
  <div class="embers" aria-hidden="true"><i style="--x:0%;--d:6s;--del:-0s;--s:2px"></i><i style="--x:37%;--d:13s;--del:-2s;--s:3px"></i><i style="--x:74%;--d:11s;--del:-4s;--s:4px"></i><i style="--x:11%;--d:9s;--del:-6s;--s:5px"></i><i style="--x:48%;--d:7s;--del:-8s;--s:2px"></i><i style="--x:85%;--d:14s;--del:-10s;--s:3px"></i><i style="--x:22%;--d:12s;--del:-1s;--s:4px"></i><i style="--x:59%;--d:10s;--del:-3s;--s:5px"></i><i style="--x:96%;--d:8s;--del:-5s;--s:2px"></i><i style="--x:33%;--d:6s;--del:-7s;--s:3px"></i><i style="--x:70%;--d:13s;--del:-9s;--s:4px"></i><i style="--x:7%;--d:11s;--del:-0s;--s:5px"></i><i style="--x:44%;--d:9s;--del:-2s;--s:2px"></i><i style="--x:81%;--d:7s;--del:-4s;--s:3px"></i><i style="--x:18%;--d:14s;--del:-6s;--s:4px"></i><i style="--x:55%;--d:12s;--del:-8s;--s:5px"></i><i style="--x:92%;--d:10s;--del:-10s;--s:2px"></i><i style="--x:29%;--d:8s;--del:-1s;--s:3px"></i><i style="--x:66%;--d:6s;--del:-3s;--s:4px"></i><i style="--x:3%;--d:13s;--del:-5s;--s:5px"></i><i style="--x:40%;--d:11s;--del:-7s;--s:2px"></i><i style="--x:77%;--d:9s;--del:-9s;--s:3px"></i><i style="--x:14%;--d:7s;--del:-0s;--s:4px"></i><i style="--x:51%;--d:14s;--del:-2s;--s:5px"></i><i style="--x:88%;--d:12s;--del:-4s;--s:2px"></i><i style="--x:25%;--d:10s;--del:-6s;--s:3px"></i></div>
  <div class="w">
   <p class="eyebrow">Path of Exile 2 · Werkzeugkiste</p>
-  <h1>PoE2 Helfer</h1>
+  <h1>Exile Kompass</h1>
   <p class="sub">Besserer Loot. Besserer Handel. Such dir aus, womit du loslegst.</p>
   <div class="tiles">
    <button class="tile" data-go="lootfilter">
@@ -1263,7 +1263,7 @@ boot();
 const $=i=>document.getElementById(i);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /* ---------- Live-Updater für das Programm selbst ---------- */
-const BUILD='2026-12-19.1';
+const BUILD='2026-12-19.2';
 async function checkVersion(){if(!/^https?:$/.test(location.protocol))return;
  try{const r=await fetch('version.json',{cache:'no-store'});if(!r.ok)return;const v=await r.json();
   if(v.build&&v.build!==BUILD&&sessionStorage.getItem('upd-skip')!==v.build){$('upd').hidden=false;$('updb').onclick=()=>location.reload();$('updx').onclick=()=>{$('upd').hidden=true;try{sessionStorage.setItem('upd-skip',v.build)}catch(e){}}}}catch(e){}}
@@ -1575,7 +1575,7 @@ function checkAlarms(){
  let ch=false;
  for(const w of T.watch){const st=wState(w);if(!st)continue;const k=w.n,prev=T.wn[k]||null;
   if(st.s&&st.s!==prev){T.wn[k]=st.s;ch=true;
-   try{if('Notification' in window&&Notification.permission==='granted')new Notification('PoE2 Helfer · Preisalarm',{body:`${w.n}: ${fmt(st.v)} ${nm(w.c)} – ${st.s==='lo'?'unter':'über'} deiner Grenze.`,tag:'poe2-'+k})}catch(e){}}
+   try{if('Notification' in window&&Notification.permission==='granted')new Notification('Exile Kompass · Preisalarm',{body:`${w.n}: ${fmt(st.v)} ${nm(w.c)} – ${st.s==='lo'?'unter':'über'} deiner Grenze.`,tag:'poe2-'+k})}catch(e){}}
   else if(!st.s&&prev){delete T.wn[k];ch=true}}
  if(ch)saveT();drawWatch()}
 combo($('w_item'),$('w_dd'),$('w_list2'),n=>{});

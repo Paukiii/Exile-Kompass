@@ -1,6 +1,6 @@
 {
-  "name": "PoE2 Helfer – Lootfilter & Handel",
-  "short_name": "PoE2 Helfer",
+  "name": "Exile Kompass – Lootfilter & Handel für PoE2",
+  "short_name": "Exile Kompass",
   "description": "Lootfilter-Generator und Handelsrechner für Path of Exile 2 mit Live-Preisen von poe.ninja.",
   "lang": "de",
   "start_url": "./",

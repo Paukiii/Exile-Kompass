@@ -1,4 +1,4 @@
-# PoE2 Helfer
+# Exile Kompass
 
 Lootfilter-Generator und Handels-Rechner für Path of Exile 2 – als Webseite auf GitHub Pages.
 
