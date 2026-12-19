@@ -140,23 +140,31 @@ function slot(S, key, sorted) {
 function putHour(ts, g) {
   if (ts < hourOf(NOW) - HOURS * 3600) return;     // zu alt für die Stundenliste
   const S = hist.h, i = slot(S, ts);
-  S.r[i] = [r4(g.rate[0]), r4(g.rate[1]), r4(g.rate[2])]; S.c[i] = r4(g.ch);
+  S.r[i] = [r4(g.rate[0]), r4(g.rate[1]), r4(g.rate[2]), r4(g.rate[3])];   // + gehandelte Divines S.c[i] = r4(g.ch);
   for (const [n, v] of Object.entries(g.items)) { (S.p[n] ||= new Array(S.t.length).fill(null))[i] = v.map(r4); }
 }
+// Tageskerze: [Ø, Tief, Hoch, Umsatz, Menge, Eröffnung, Schluss, Stunde der Eröffnung, Stunde des Schlusses]
+// Eröffnung = Ø der frühesten Stunde des Tages, Schluss = Ø der spätesten (Stunden kommen in beliebiger Reihenfolge).
+function oc(o, avg, hr, b = 5) {   // b = Position der Eröffnung (Items 5, Kurs 4)
+  if (o.length < b + 4 || o[b + 2] == null) { o[b] = avg; o[b + 1] = avg; o[b + 2] = hr; o[b + 3] = hr; return o; }
+  if (hr < o[b + 2]) { o[b] = avg; o[b + 2] = hr; }
+  if (hr > o[b + 3]) { o[b + 1] = avg; o[b + 3] = hr; }
+  return o;
+}
 function mergeDay(ts, g) {
-  const day = dayOf(ts);
+  const day = dayOf(ts), hr = new Date(ts * 1000).getUTCHours();
   if (day < dayOf(hourOf(NOW) - DAYS * 86400)) return;
   const S = hist.d, i = slot(S, day);
   S.n[i] = (S.n[i] || 0) + 1;
   // Kurs: Durchschnitt über die Stunden (gewichtet mit gehandelten Divines), Tief/Hoch über den Tag
   const prev = S.r[i], q = g.rate[3] || 1;
-  S.r[i] = prev ? [(prev[0] * prev[3] + g.rate[0] * q) / (prev[3] + q), Math.min(prev[1], g.rate[1]), Math.max(prev[2], g.rate[2]), prev[3] + q] : [g.rate[0], g.rate[1], g.rate[2], q];
+  S.r[i] = oc(prev ? [(prev[0] * prev[3] + g.rate[0] * q) / (prev[3] + q), Math.min(prev[1], g.rate[1]), Math.max(prev[2], g.rate[2]), prev[3] + q, ...prev.slice(4)] : [g.rate[0], g.rate[1], g.rate[2], q], g.rate[0], hr, 4);
   if (g.ch) S.c[i] = S.c[i] ? (S.c[i] * (S.n[i] - 1) + g.ch) / S.n[i] : g.ch;
   for (const [n, v] of Object.entries(g.items)) {
     const arr = (S.p[n] ||= new Array(S.t.length).fill(null)), o = arr[i];
-    if (!o) { arr[i] = v.slice(); continue; }
+    if (!o) { arr[i] = oc(v.slice(0, 5), v[0], hr); continue; }
     const qty = o[4] + v[4], paid = o[3] + v[3];
-    arr[i] = [qty > 0 ? paid / qty : (o[0] + v[0]) / 2, Math.min(o[1], v[1]), Math.max(o[2], v[2]), paid, qty];
+    arr[i] = oc([qty > 0 ? paid / qty : (o[0] + v[0]) / 2, Math.min(o[1], v[1]), Math.max(o[2], v[2]), paid, qty, ...o.slice(5)], v[0], hr);
   }
 }
 function trim() {
