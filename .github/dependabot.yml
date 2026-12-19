@@ -1,0 +1,7 @@
+# Meldet automatisch, wenn die im Job benutzten GitHub-Actions (Bausteine) Sicherheitsupdates bekommen.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly

@@ -81,6 +81,9 @@ for (const [id, kind] of FORUMS) {
 const norm = t => t.toLowerCase().replace(/[^a-z0-9]+/g, '');
 const byKey = new Map();
 for (const it of [...all, ...(ok < tried && prev?.items ? prev.items : [])]) { const k = norm(it.title); if (!byKey.has(k)) byKey.set(k, it); }
+// Sicherheit: nur https-Links zu GGG/Steam, Texte begrenzt
+const okUrl = u => { try { const x = new URL(u); return x.protocol === 'https:' && /(^|\.)(pathofexile\.com|pathofexile2\.com|steampowered\.com|steamcommunity\.com)$/.test(x.hostname); } catch { return false; } };
+for (const [k, it] of byKey) { if (!okUrl(it.url) || !it.title) { byKey.delete(k); continue; } it.title = String(it.title).replace(/[\u0000-\u001f]/g, ' ').slice(0, 200); }
 const items = [...byKey.values()].sort((a, b) => (Date.parse(b.date) || 0) - (Date.parse(a.date) || 0)).slice(0, KEEP);
 // Forum-Einträge ohne Kurzfassung: ersten Beitrag holen (höchstens 6 pro Lauf, Ergebnis wird gemerkt)
 const known = new Map((prev?.items || []).filter(x => x.sum).map(x => [String(x.id), x.sum]));
@@ -103,7 +106,7 @@ for (const it of items) {
   for (const t of [it.title, it.title.replace(/\s*patch notes$/i, '')]) {
     if (t.length > 3 && it.sum.toLowerCase().startsWith(t.toLowerCase())) { it.sum = it.sum.slice(t.length).replace(/^[\s:—–-]*(patch notes)?[\s:—–-]*/i, '').trim(); break; }
   }
-  it.sum = it.sum.replace(/\s+(here|hier)\s*:\s*/gi, '. ').replace(/\.\s*\./g, '.').trim() || null;
+  it.sum = String(it.sum).replace(/[\u0000-\u001f]/g, ' ').slice(0, 400).replace(/\s+(here|hier)\s*:\s*/gi, '. ').replace(/\.\s*\./g, '.').trim() || null;
   if (it.sum && it.sum.length < 25) it.sum = null;
 }
 const out = items.length ? { updated: new Date().toISOString(), items } : (prev || { updated: null, items: [] });

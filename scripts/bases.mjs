@@ -13,6 +13,8 @@ const URLS = (process.env.BASES_URLS || 'https://repoe-fork.github.io/poe2/base_
 const OUT = process.env.OUT_BASES || 'data/bases.json';
 const PRICES = process.env.PRICES || 'data/prices.json';
 
+// Sicherheit: nur „normale“ Namen (keine Anführungszeichen, Spitzklammern, Steuerzeichen; max. 100 Zeichen)
+const OKNAME = n => typeof n === 'string' && /^[^"<>\r\n\t\u0000-\u001f]{1,100}$/.test(n);
 const hash = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); };
 
 let names = null;
@@ -25,13 +27,13 @@ for (const u of URLS) {
     for (const [id, x] of entries) {
       if (!x || !x.name || !String(id).startsWith('Metadata/Items/')) continue;
       if (x.release_state && x.release_state !== 'released') continue;   // „legacy“/„unreleased“ gibt es im Spiel nicht (mehr)
-      set.add(x.name);
+      if (OKNAME(x.name)) set.add(x.name);
     }
     if (set.size > 1000) { names = set; console.log(`Basisnamen: ${set.size} aus ${u}`); break; }
   } catch (e) { console.warn('Basisnamen nicht geladen:', u, e.message); }
 }
 if (names) {
-  try { for (const n of Object.keys(JSON.parse(await readFile(PRICES, 'utf8')).items || {})) names.add(n); } catch {}
+  try { for (const n of Object.keys(JSON.parse(await readFile(PRICES, 'utf8')).items || {})) if (OKNAME(n)) names.add(n); } catch {}
 }
 let out;
 if (names) {

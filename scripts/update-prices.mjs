@@ -46,6 +46,7 @@ async function main() {
     for (const l of data.lines || []) {
       const name = names[l.id]; const d = inDiv(l.primaryValue, data.core?.primary);
       if (!name || !(d > 0)) continue;
+      if (typeof name !== 'string' || !/^[^"<>\r\n\t\u0000-\u001f]{1,100}$/.test(name)) continue;   // Sicherheit: nur unbedenkliche Namen
       items[name] = { d: +d.toPrecision(5), v: l.volumePrimaryValue ? Math.round(inDiv(l.volumePrimaryValue, data.core?.primary) * 10) / 10 : 0, c: type };
     }
   };

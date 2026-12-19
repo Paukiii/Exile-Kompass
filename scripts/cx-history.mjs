@@ -122,7 +122,7 @@ function digest(data, strict) {
   }
   const items = {};
   for (const [id, A] of Object.entries(acc)) {
-    const nm = nameOf(id); if (!nm) continue;
+    const nm = nameOf(id); if (!nm || !/^[^"<>\r\n\t\u0000-\u001f]{1,100}$/.test(nm)) continue;   // nur unbedenkliche Namen
     names[id] = nm;
     const avg = A.qty > 0 ? A.paid / A.qty : A.paid / Math.max(1, A.n);
     if (!(avg > 0)) continue;
