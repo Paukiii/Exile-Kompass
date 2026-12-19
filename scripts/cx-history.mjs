@@ -78,7 +78,10 @@ function pairStats(m, a, b) {
   const cands = [lr[a] && lr[b] ? lr[b] / lr[a] : null, hr[a] && hr[b] ? hr[b] / hr[a] : null].filter(x => x > 0 && isFinite(x));
   let avg = va > 0 && vb > 0 ? vb / va : (cands.length ? cands.reduce((s, x) => s + x, 0) / cands.length : null);
   if (!(avg > 0)) return null;
-  let lo = cands.length ? Math.min(...cands) : avg, hi = cands.length ? Math.max(...cands) : avg;
+  // Ausreißer verwerfen: GGGs lowest/highest_ratio passen nicht immer paarweise zusammen
+  // (echte Daten zeigten z. B. 1 Exalted pro Divine als „Tief“). Nur Werte bis Faktor 2 vom Ø zählen.
+  const okc = cands.filter(x => x >= avg / 2 && x <= avg * 2);
+  let lo = okc.length ? Math.min(...okc) : avg, hi = okc.length ? Math.max(...okc) : avg;
   lo = Math.min(lo, avg); hi = Math.max(hi, avg);
   return { avg, lo, hi, qty: va > 0 ? va : 0 };
 }
