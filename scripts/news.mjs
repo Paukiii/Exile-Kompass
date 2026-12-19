@@ -21,7 +21,7 @@ export function summarize(raw) {
   let t = dec(String(raw)
     .replace(/\{STEAM_CLAN_IMAGE\}[^\s]*/g, ' ').replace(/\[img[^\]]*\][\s\S]*?\[\/img\]/gi, ' ').replace(/\[previewyoutube[^\]]*\][\s\S]*?\[\/previewyoutube\]/gi, ' ')
     .replace(/\[\/?[a-z0-9*]+(?:=[^\]]*)?\]/gi, ' ').replace(/<br\s*\/?>/gi, ' ').replace(/<[^>]+>/g, ' ').replace(/https?:\/\/\S+/g, ' '));
-  t = t.replace(/\s*\.\.\.\s*$/, '').trim();
+  t = t.replace(/([.!?])(?=[A-Z])/g, '$1 ').replace(/\s*\.\.\.\s*$/, '').trim();   // „been!At“ → „been! At“
   if (t.length < 25) return null;
   if (t.length <= 230) return t;
   const cut = t.slice(0, 230), dot = Math.max(cut.lastIndexOf('. '), cut.lastIndexOf('! '), cut.lastIndexOf('? '));
