@@ -61,7 +61,7 @@ try {
   const j = process.env.STEAM_FILE ? JSON.parse(await readFile(process.env.STEAM_FILE, 'utf8'))
     : await (async () => { const r = await fetch(STEAM, { headers: { 'User-Agent': UA } }); if (!r.ok) throw new Error(r.status); return r.json(); })();
   const st = (j.appnews?.newsitems || []).filter(n => n.title && n.url).map(n => ({
-    id: 's' + n.gid, title: dec(n.title), url: n.url.replace(/^http:/, 'https:'),
+    id: 's' + n.gid, title: dec(n.title), url: /^\d+$/.test(String(n.gid)) ? `https://store.steampowered.com/news/app/2694490/view/${n.gid}` : n.url,   // offizieller Steam-Link statt Download-Server
     date: n.date ? new Date(n.date * 1000).toISOString() : null, kind: kindOf(n.title, 'news'), sum: summarize(n.contents) }));
   if (st.length) { ok++; all.push(...st); }
   console.log(`Steam: ${st.length} Einträge`);

@@ -1177,7 +1177,7 @@ const QK=[
  {id:'exc',t:'Exceptional-Basen hervorheben',d:'Ausrüstung mit mehr als 20 % Quality (über dem normalen Maximum) bekommt einen goldenen Rahmen und ein Minimap-Icon.',
   gen:()=>blk('Show',['Quality >= 21','Rarity Normal Magic Rare','Class == "Amulets" "Belts" "Body Armours" "Boots" "Bows" "Bucklers" "Crest Shields" "Crossbows" "Daggers" "Foci" "Gloves" "Helmets" "One Hand Maces" "One Hand Swords" "Quarterstaves" "Quivers" "Rings" "Sceptres" "Spears" "Staves" "Talismans" "Targes" "Tower Shields" "Traps" "Two Hand Maces" "Two Hand Swords" "Wands"'],['SetFontSize 42','SetBorderColor 255 200 60 255','SetBackgroundColor 50 35 0 240','MinimapIcon 1 Yellow Diamond'],'Schnell-Schalter: Exceptional-Basen')},
  {id:'live',t:'Wertvolles nach Live-Preis hervorheben',unit:'ab Exalted',v:20,min:1,max:100000,
-  get d(){const L=window.POE2LIVE;return L?`Börsen-Items (Currency, Runes, Soul Cores, Essences, Omens …), die laut poe.ninja mindestens so viel wert sind, bekommen ein großes oranges Label, Sound, Lichtstrahl und Minimap-Icon. Ab 1 Divine leuchten sie rot. Es zählen die Preise beim Speichern (Liga ${esc(L.league)}), also speicher den Filter ab und zu neu.`:'Nur in der Online-Version: Börsen-Items werden nach ihrem aktuellen Preis bei poe.ninja hervorgehoben. Gerade sind keine Live-Preise geladen.'},
+  get d(){return window.POE2LIVE?'Börsen-Items über diesem Wert leuchten orange, ab 1 Divine rot. Preise von poe.ninja beim Speichern.':'Nur in der Online-Version: Börsen-Items nach aktuellem Preis hervorheben.'},
   gen:v=>liveBlocks(v)}];
 /* Live-Preise → Filterblöcke. Nur Namen, die im Item-Verzeichnis stehen (unbekannte BaseTypes würden den Filter ingame kaputt machen). */
 function liveBlocks(v){const L=window.POE2LIVE;if(!L||!(L.rates&&L.rates.ex>0)||!ITEMMAP)return '# Schnell-Schalter Live-Preise: keine Live-Preise geladen (nur in der Online-Version)';
@@ -1341,7 +1341,7 @@ boot();
 const $=i=>document.getElementById(i);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /* ---------- Live-Updater für das Programm selbst ---------- */
-const BUILD='2026-12-19.8';
+const BUILD='2026-12-19.9';
 async function checkVersion(){if(!/^https?:$/.test(location.protocol))return;
  try{const r=await fetch('version.json',{cache:'no-store'});if(!r.ok)return;const v=await r.json();
   if(v.build&&v.build!==BUILD&&sessionStorage.getItem('upd-skip')!==v.build){$('upd').hidden=false;$('updb').onclick=()=>location.reload();$('updx').onclick=()=>{$('upd').hidden=true;try{sessionStorage.setItem('upd-skip',v.build)}catch(e){}}}}catch(e){}}
