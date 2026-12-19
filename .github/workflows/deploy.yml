@@ -39,7 +39,7 @@ jobs:
         run: node scripts/bases.mjs
         continue-on-error: true
       - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: .
       - id: deployment
