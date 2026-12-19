@@ -63,8 +63,12 @@ select,input[type=text],input[type=number],input[type=search],textarea{backgroun
    </button>
   </div>
   <div class="inst" id="instbox" hidden><button class="pri" id="inst">📲 Als App installieren</button><span class="mute">Eigenes Fenster mit Icon, startet auch ohne Internet. Updates und Live-Preise kommen wie gewohnt.</span></div>
+  <section class="news" id="newsbox" hidden aria-labelledby="newsh">
+   <div class="nhead"><h2 id="newsh">Neues von GGG</h2><span><a href="https://www.pathofexile.com/forum/view-forum/2211" target="_blank" rel="noopener">Ankündigungen ↗</a> · <a href="https://www.pathofexile.com/forum/view-forum/2212" target="_blank" rel="noopener">Patchnotes ↗</a></span></div>
+   <ul id="newslist"></ul>
+  </section>
  </div>
- <footer><div class="w" id="homefoot">Offline-Version: Die Kurse trägst du selbst ein. Live-Kurse gibt's nur auf der Webseite.</div></footer>
+ <footer><div class="w"><span id="homefoot">Offline-Version: Die Kurse trägst du selbst ein. Live-Kurse gibt's nur auf der Webseite.</span><br><span style="font-size:13px">Exile Kompass ist ein Fan-Projekt und nicht mit Grinding Gear Games verbunden. Daten: poe.ninja und die offizielle Currency Exchange von GGG.</span></div></footer>
 </section>
 
 <div id="trapp" hidden>
@@ -1263,11 +1267,23 @@ boot();
 const $=i=>document.getElementById(i);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /* ---------- Live-Updater für das Programm selbst ---------- */
-const BUILD='2026-12-19.3';
+const BUILD='2026-12-19.4';
 async function checkVersion(){if(!/^https?:$/.test(location.protocol))return;
  try{const r=await fetch('version.json',{cache:'no-store'});if(!r.ok)return;const v=await r.json();
   if(v.build&&v.build!==BUILD&&sessionStorage.getItem('upd-skip')!==v.build){$('upd').hidden=false;$('updb').onclick=()=>location.reload();$('updx').onclick=()=>{$('upd').hidden=true;try{sessionStorage.setItem('upd-skip',v.build)}catch(e){}}}}catch(e){}}
 checkVersion();setInterval(checkVersion,15*60*1000);
+/* ---------- Neues von GGG (aus den offiziellen PoE2-Foren, stündlich vom Job geholt) ---------- */
+async function loadNews(){
+ if(!/^https?:$/.test(location.protocol))return;
+ try{const r=await fetch('data/news.json',{cache:'no-cache'});if(!r.ok)return;const j=await r.json();const it=(j.items||[]).slice(0,6);if(!it.length)return;
+  let seen=null;try{seen=+localStorage.getItem('ek_news_seen')||null}catch(e){}
+  const max=Math.max(...it.map(x=>x.id));
+  $('newslist').innerHTML=it.map(x=>{const d=x.date?new Date(x.date).toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric'}):'';const nw=seen&&x.id>seen;
+   return `<li><a href="${esc(x.url)}" target="_blank" rel="noopener"><span class="ntag ${x.kind==='patch'?'p':'n'}">${x.kind==='patch'?'Patch':'News'}</span><span class="nt">${esc(x.title)}</span>${nw?'<span class="nnew">NEU</span>':''}<span class="nd">${esc(d)}</span></a></li>`}).join('');
+  $('newsbox').hidden=false;
+  try{localStorage.setItem('ek_news_seen',String(Math.max(max,seen||0)))}catch(e){}
+ }catch(e){}}
+loadNews();
 /* ---------- als App installierbar (PWA) ---------- */
 if(/^https?:$/.test(location.protocol)&&'serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 let instEv=null;
@@ -1678,6 +1694,18 @@ nav button[aria-selected=true]::after{content:"";position:absolute;left:10px;rig
 .tile em{font:700 16px/1 var(--fc);letter-spacing:.14em;text-transform:uppercase;color:#ff9a4a}
 .tile:hover em{color:#ffc062}
 #home footer{color:#8a7b6d}
+.news{margin-top:36px;text-align:left}.news[hidden]{display:none}
+.nhead{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:baseline;justify-content:space-between;border-bottom:1px solid #3a2a1e;padding-bottom:8px}
+.nhead h2{font-size:28px;margin:0}.nhead span{font-size:15px;color:var(--mute)}
+#newslist{list-style:none;margin:0;padding:0}
+#newslist a{display:flex;gap:12px;align-items:center;padding:12px 6px;border-bottom:1px solid var(--line);color:var(--ink);text-decoration:none;border-radius:6px}
+#newslist a:hover{background:rgba(255,106,31,.07)}#newslist a:hover .nt{color:var(--gold)}
+.ntag{flex:none;min-width:58px;text-align:center;font:700 12px/1 var(--fc);letter-spacing:.1em;text-transform:uppercase;padding:5px 8px;border-radius:5px}
+.ntag.p{background:rgba(255,106,31,.16);color:#ffb070}.ntag.n{background:rgba(111,190,255,.12);color:#9fd0ff}
+.nt{flex:1;min-width:0;font-weight:500}
+.nnew{flex:none;background:var(--gold);color:#1a0a02;font:700 11px/1 var(--fc);letter-spacing:.1em;padding:4px 7px;border-radius:99px}
+.nd{flex:none;color:var(--mute);font-size:14px;font-variant-numeric:tabular-nums}
+@media(max-width:600px){#newslist a{flex-wrap:wrap;gap:6px 10px}.nt{flex-basis:100%;order:2}.nd{margin-left:auto}}
 .inst{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:22px}.inst[hidden]{display:none}
 
 /* Funken */
