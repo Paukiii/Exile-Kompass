@@ -1,5 +1,7 @@
-// Neues von GGG: die neuesten Threads aus den offiziellen PoE2-Foren
-//   2211 = Ankündigungen (News & Spielstatus), 2212 = Patchnotes
+// Neues von GGG für Path of Exile 2, aus zwei Quellen:
+//   1) Steam-News-Schnittstelle (offiziell, JSON) – GGG veröffentlicht dort Ankündigungen und Patchnotes
+//   2) die alten PoE2-Foren auf pathofexile.com (2211 Ankündigungen, 2212 Patchnotes) –
+//      seit dem Full Release gesperrt, bleiben aber als Rückfall-Quelle
 // Schreibt data/news.json: { updated, items:[{ id, title, url, date, kind }] }
 // Fällt beim Abruf etwas aus, bleibt die zuletzt veröffentlichte Liste erhalten.
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
@@ -12,6 +14,8 @@ const BASE = process.env.FORUM_BASE || 'https://www.pathofexile.com/forum/view-f
 const OUT = process.env.OUT_NEWS || 'data/news.json';
 const FORUMS = [['2211', 'news'], ['2212', 'patch']];
 const KEEP = 12;
+const STEAM = process.env.STEAM_URL || 'https://api.steampowered.com/ISteamNews/GetNewsForApp/v2/?appid=2694490&count=20&maxlength=1&feeds=steam_community_announcements';
+const kindOf = (title, dflt) => /patch notes|hotfix|restart|patch\b|\b\d+\.\d+\.\d+[a-z]?\b/i.test(title) ? 'patch' : dflt;
 
 const dec = s => s.replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#0?39;|&apos;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&nbsp;/g, ' ').replace(/&mdash;/g, '—').replace(/&ndash;/g, '–').replace(/&hellip;/g, '…').replace(/&[lr]squo;/g, "'").replace(/&[lr]dquo;/g, '"').replace(/&#(\d+);/g, (m, n) => String.fromCharCode(+n)).replace(/\s+/g, ' ').trim();
 const DATE = /([A-Z][a-z]{2} \d{1,2}, \d{4},? \d{1,2}:\d{2}(?::\d{2})? ?[AP]M)/;
@@ -29,7 +33,7 @@ export function parseForum(html, kind) {
     const after = html.slice(re.lastIndex, re.lastIndex + 1500).replace(/<[^>]+>/g, ' ');
     const d = after.match(DATE);
     const t = d ? Date.parse(d[1].replace(',', '').replace(/(\d{4}),/, '$1')) : NaN;
-    out.push({ id, title, url: `https://www.pathofexile.com/forum/view-thread/${id}`, date: isNaN(t) ? null : new Date(t).toISOString(), kind: /patch notes|hotfix|restart|patch\b/i.test(title) ? 'patch' : kind });
+    out.push({ id, title, url: `https://www.pathofexile.com/forum/view-thread/${id}`, date: isNaN(t) ? null : new Date(t).toISOString(), kind: kindOf(title, kind) });
   }
   return out;
 }
@@ -38,8 +42,21 @@ let prev = null;
 try { prev = process.env.NEWS_SRC ? JSON.parse(await readFile(process.env.NEWS_SRC, 'utf8')) : await (await fetch(PAGES + 'data/news.json', { headers: { 'User-Agent': UA } })).json(); } catch { prev = null; }
 
 const all = [];
-let ok = 0;
+let ok = 0, tried = 0;
+// 1) Steam
+tried++;
+try {
+  const j = process.env.STEAM_FILE ? JSON.parse(await readFile(process.env.STEAM_FILE, 'utf8'))
+    : await (async () => { const r = await fetch(STEAM, { headers: { 'User-Agent': UA } }); if (!r.ok) throw new Error(r.status); return r.json(); })();
+  const st = (j.appnews?.newsitems || []).filter(n => n.title && n.url).map(n => ({
+    id: 's' + n.gid, title: dec(n.title), url: n.url.replace(/^http:/, 'https:'),
+    date: n.date ? new Date(n.date * 1000).toISOString() : null, kind: kindOf(n.title, 'news') }));
+  if (st.length) { ok++; all.push(...st); }
+  console.log(`Steam: ${st.length} Einträge`);
+} catch (e) { console.warn('Steam nicht geladen:', e.message); }
+// 2) alte Foren
 for (const [id, kind] of FORUMS) {
+  tried++;
   try {
     const html = process.env.FORUM_DIR ? await readFile(`${process.env.FORUM_DIR}/${id}.html`, 'utf8')
       : await (async () => { const r = await fetch(BASE + id, { headers: { 'User-Agent': UA, Accept: 'text/html' } }); if (!r.ok) throw new Error(r.status); return r.text(); })();
@@ -48,10 +65,11 @@ for (const [id, kind] of FORUMS) {
     console.log(`Forum ${id}: ${items.length} Threads`);
   } catch (e) { console.warn(`Forum ${id} nicht geladen:`, e.message); }
 }
-// Neueste zuerst (Thread-Nummern steigen mit der Zeit), doppelte raus
-const byId = new Map();
-for (const it of [...all, ...(ok < FORUMS.length && prev?.items ? prev.items : [])]) if (!byId.has(it.id)) byId.set(it.id, it);
-const items = [...byId.values()].sort((a, b) => b.id - a.id).slice(0, KEEP);
+// Doppelte raus (gleicher Titel aus Steam und Forum), neueste zuerst nach Datum
+const norm = t => t.toLowerCase().replace(/[^a-z0-9]+/g, '');
+const byKey = new Map();
+for (const it of [...all, ...(ok < tried && prev?.items ? prev.items : [])]) { const k = norm(it.title); if (!byKey.has(k)) byKey.set(k, it); }
+const items = [...byKey.values()].sort((a, b) => (Date.parse(b.date) || 0) - (Date.parse(a.date) || 0)).slice(0, KEEP);
 const out = items.length ? { updated: new Date().toISOString(), items } : (prev || { updated: null, items: [] });
 await mkdir(OUT.split('/').slice(0, -1).join('/') || '.', { recursive: true });
 await writeFile(OUT, JSON.stringify(out));
