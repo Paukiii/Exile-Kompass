@@ -38,7 +38,7 @@ jobs:
       - name: Itemliste des Spiels (Namens-Check für den Lootfilter)
         run: node scripts/bases.mjs
         continue-on-error: true
-      - uses: actions/configure-pages@v5
+      - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v3
         with:
           path: .
