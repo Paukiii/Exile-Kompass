@@ -58,6 +58,12 @@ select,input[type=text],input[type=number],input[type=search],textarea{backgroun
     <span>Build rein, Klasse wählen, fertig. Der Filter wird von Akt 1 bis ins Endgame von selbst strenger. Dazu eigene Regeln, Item-Checker und Vorschau.</span>
     <em>Öffnen →</em>
    </button>
+   <button class="tile" data-go="vergleich">
+    <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 8v48M14 18h36" stroke="#d4ad62" stroke-width="4" stroke-linecap="round"/><path d="M14 18L6 36h16zM50 18l-8 18h16z" fill="#d4ad62"/><path d="M4 36a10 6 0 0 0 20 0zM40 36a10 6 0 0 0 20 0z" fill="#ff8a2a"/><rect x="22" y="54" width="20" height="5" rx="2" fill="#d4ad62"/></svg>
+    <b>Item-Vergleich</b>
+    <span>Item aus dem Spiel einfügen und mit deinem Build vergleichen: besser oder schlechter, welche Stats passen und welche unnötig sind.</span>
+    <em>Öffnen →</em>
+   </button>
    <button class="tile" data-go="handel">
     <svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="24" cy="38" r="15" fill="#d4ad62"/><circle cx="24" cy="38" r="9" fill="none" stroke="#8a6a2c" stroke-width="3"/><circle cx="42" cy="22" r="13" fill="#9fd8ff"/><path d="M42 13l5 9-5 9-5-9z" fill="#fff"/></svg>
     <b>Handel</b>
@@ -229,6 +235,31 @@ select,input[type=text],input[type=number],input[type=search],textarea{backgroun
   <div id="v_hist"></div>
  </div>
 </section>
+</main>
+</div>
+<div id="cmpapp" hidden>
+<header><div class="w">
+<button class="back" data-go="">← Start</button>
+<h1>Item-Vergleich</h1>
+<p>Füg ein Item aus dem Spiel ein, ich vergleiche es mit dem passenden Teil aus deinem Build.</p>
+</div></header>
+<main class="w">
+ <div class="card">
+  <h2>Dein Build</h2>
+  <div id="c_nob" class="ask" hidden></div>
+  <div id="c_bwrap">
+   <div class="cbar">
+    <label class="cl2"><span class="mute">Profil</span><select id="c_prof" aria-label="Lootfilter-Profil"></select></label>
+    <div class="cl2"><span class="mute">Abschnitt aus dem Build</span><div class="seg tf" id="c_sets" role="group" aria-label="Item-Set"></div></div>
+   </div>
+   <p class="mute" id="c_binfo" style="margin:10px 0 0"></p>
+  </div>
+ </div>
+ <div class="card">
+  <h2>Item einfügen</h2>
+  <div class="pbar" style="margin:0"><span>📋 Im Spiel mit der Maus übers Item, <b>Strg + C</b> drücken, dann hier <b>Strg + V</b>.</span><button id="c_pbtn">Aus Zwischenablage holen</button><textarea id="c_pin" hidden rows="3" placeholder="Hier klicken und Strg + V drücken" aria-label="Item-Text einfügen"></textarea></div>
+  <div id="c_res" aria-live="polite"></div>
+ </div>
 </main>
 </div>
 
@@ -1335,6 +1366,123 @@ async function boot(){
  linkImport();
 }
 boot();
+const fmtC=n=>{if(n==null||!isFinite(n))return '–';const a=Math.abs(n);return n.toLocaleString('de-DE',{maximumFractionDigits:a>=100?0:a>=10?1:2})};
+/* ================= Item-Vergleich: eingefügtes Item gegen das Build-Teil im gleichen Slot ================= */
+/* Grobe Einschätzung nach Werten (keine DPS-Rechnung wie in Path of Building):
+   - Stats, die das Build-Teil hat: dein Wert gegen Build-Wert
+   - Stats nur auf deinem Item: nützlich, wenn dein Build sie irgendwo trägt, sonst „unnötig“ */
+const CMP={sets:null,prof:null,set:0,item:null};
+const SLOT_OF=c=>{c=String(c||'').toLowerCase();
+ if(/body armour/.test(c))return ['Body Armour'];if(/helmet/.test(c))return ['Helmet'];if(/glove/.test(c))return ['Gloves'];if(/boot/.test(c))return ['Boots'];
+ if(/amulet/.test(c))return ['Amulet'];if(/ring/.test(c))return ['Ring 1','Ring 2'];if(/belt/.test(c))return ['Belt'];
+ if(/shield|buckler|focus|foci|quiver/.test(c))return ['Weapon 2'];
+ if(/flask/.test(c))return ['Flask 1','Flask 2'];if(/charm/.test(c))return ['Charm 1','Charm 2','Charm 3'];
+ if(/jewel|gem|currency|rune|core|waystone|tablet/.test(c))return null;
+ return ['Weapon 1']};
+/* Mod-Zeile → {k: Vorlage mit #, v: Zahlenwert}. PoB-Zeilen haben {Tags} und Bereiche „(60-80)“ mit {range:x}. */
+function modOf(line){
+ let l=String(line).trim();const rm=l.match(/\{range:([\d.]+)\}/);const r=rm?+rm[1]:0.5;
+ l=l.replace(/\{[^}]*\}/g,'').trim();
+ l=l.replace(/\((-?[\d.]+)-(-?[\d.]+)\)/g,(m,a,b)=>String(Math.round((+a+(+b-+a)*r)*100)/100));
+ l=l.replace(/\s*\((implicit|rune|enchant|crafted|desecrated|fractured|augmented)\)$/i,'');
+ if(!l||l.length>160)return null;
+ const nums=[...l.matchAll(/-?\d+(?:\.\d+)?/g)].map(m=>+m[0]);
+ const k=l.replace(/-?\d+(?:\.\d+)?/g,'#');
+ return {k,v:nums.length?nums.reduce((a,b)=>a+b,0)/nums.length:1,t:l}}
+/* PoB-Itemtext → {rar,name,base,mods[]} */
+function pobItem(raw){
+ const L=String(raw).split('\n').map(s=>s.trim()).filter(Boolean);
+ const rar=(L[0]||'').replace(/^Rarity:\s*/i,'').toLowerCase();const two=rar==='rare'||rar==='unique';
+ const name=L[1]||'',base=two?(L[2]||name):name,mods=[];
+ for(const l of L.slice(two?3:2)){const bare=l.replace(/\{[^}]*\}/g,'').trim();
+  if(!bare||/^[A-Za-z][A-Za-z ]*:\s/.test(bare)||/^(Corrupted|Mirrored|Unidentified|Shaper Item|Elder Item)$/i.test(bare))continue;
+  const m=modOf(l);if(m)mods.push(m)}
+ return {rar,name,base:base.replace(/^Superior\s+/,''),mods}}
+async function cmpLoad(){
+ const names=Object.keys(PROF.list||{});
+ if(!CMP.prof||!PROF.list[CMP.prof])CMP.prof=PROF.active;
+ $('c_prof').innerHTML=names.map(n=>`<option${n===CMP.prof?' selected':''}>${esc(n)}</option>`).join('');
+ const P=CMP.prof===PROF.active?S:PROF.list[CMP.prof];
+ CMP.sets=null;
+ if(!P||!P.code){$('c_nob').hidden=false;$('c_nob').innerHTML=`Im Profil „${esc(CMP.prof)}“ ist noch kein Build. Füg ihn im <b>Lootfilter unter „1 · Build &amp; Klasse“</b> ein, dann geht's hier automatisch weiter. <div class="row"><button data-go="lootfilter">Zum Lootfilter</button></div>`;$('c_bwrap').querySelector('.cbar').hidden=false;$('c_sets').innerHTML='';$('c_binfo').textContent='';cmpDraw();return}
+ try{
+  const d=new DOMParser().parseFromString(await decode(P.code),'application/xml');const I=d.querySelector('Items');if(!I)throw 0;
+  const it={};I.querySelectorAll(':scope > Item').forEach(x=>it[x.getAttribute('id')]=x.textContent);
+  let sets=[...I.querySelectorAll(':scope > ItemSet')].map((s,i)=>({t:s.getAttribute('title')||('Set '+(i+1)),slots:Object.fromEntries([...s.querySelectorAll('Slot')].filter(x=>it[x.getAttribute('itemId')]).map(x=>[x.getAttribute('name'),pobItem(it[x.getAttribute('itemId')])]))})).filter(s=>Object.keys(s.slots).length);
+  if(!sets.length){const sl=Object.fromEntries([...I.querySelectorAll('Slot')].filter(x=>it[x.getAttribute('itemId')]).map(x=>[x.getAttribute('name'),pobItem(it[x.getAttribute('itemId')])]));if(Object.keys(sl).length)sets=[{t:'Ausrüstung',slots:sl}]}
+  if(!sets.length)throw 0;
+  CMP.sets=sets;$('c_nob').hidden=true;
+  let k=0;try{k=+localStorage.getItem('ek_cmp_set:'+CMP.prof)||0}catch(e){}CMP.set=Math.min(k,sets.length-1);
+  drawCmpSets();
+ }catch(e){$('c_nob').hidden=false;$('c_nob').textContent='Der Build in diesem Profil enthält keine Ausrüstung, die ich vergleichen kann.';$('c_sets').innerHTML=''}
+ cmpDraw()}
+function drawCmpSets(){
+ $('c_sets').innerHTML=CMP.sets.map((s,i)=>`<button data-cs="${i}" aria-pressed="${i===CMP.set}">${esc(s.t)}</button>`).join('');
+ const s=CMP.sets[CMP.set];$('c_binfo').innerHTML=`${Object.keys(s.slots).length} Teile in „${esc(s.t)}“: ${Object.entries(s.slots).filter(([k])=>!/^(Flask|Charm)/.test(k)).map(([k,v])=>esc(v.rar==='unique'?v.name:v.base)).join(' · ')}`}
+$('c_sets').onclick=e=>{const b=e.target.closest('[data-cs]');if(!b)return;CMP.set=+b.dataset.cs;try{localStorage.setItem('ek_cmp_set:'+CMP.prof,CMP.set)}catch(e){}drawCmpSets();cmpDraw()};
+$('c_prof').onchange=e=>{CMP.prof=e.target.value;cmpLoad()};
+/* eingefügten Spieltext lesen (gleiches Format wie im Handel) */
+function gameItem(txt){
+ txt=String(txt||'').slice(0,8000).replace(/\r/g,'');if(!/^\s*(Item Class|Rarity):/m.test(txt))return null;
+ const sec=txt.split(/\n-{4,}\n?/).map(s=>s.split('\n').map(l=>l.trim()).filter(l=>l&&!/^\{/.test(l)));
+ let cls='',rar='';const nm=[];for(const l of sec[0]||[]){let m;if(m=l.match(/^Item Class:\s*(.+)$/))cls=m[1];else if(m=l.match(/^Rarity:\s*(.+)$/))rar=m[1].toLowerCase();else nm.push(l)}
+ if(!nm.length)return null;const two=rar==='rare'||rar==='unique';
+ const it={cls,rar,name:nm[0],base:(two?nm[1]:nm[0])||nm[0],mods:[],ilvl:null,props:[]};
+ const li=sec.findIndex(s=>s.some(l=>/^Item Level:/.test(l)));
+ sec.slice(1).forEach((s,i)=>s.forEach(l=>{let m;if(m=l.match(/^Item Level:\s*(\d+)/))it.ilvl=+m[1];else if(i>0&&/^(Armour|Evasion Rating|Energy Shield|Physical Damage|Attacks per Second|Critical Hit Chance|Block chance|Spirit):/.test(l))it.props.push(l.replace(/\s*\(augmented\)/,''))}));
+ if(li>=0)for(const s of sec.slice(li+1))for(const l of s){if(/^(Corrupted|Mirrored|Note:|Requires|Place into|Right click|Can be|Shift click|Unidentified)/i.test(l)||/^[A-Za-z][A-Za-z ]*:\s/.test(l))continue;const m=modOf(l);if(m)it.mods.push(m)}
+ it.base=it.base.replace(/^Superior\s+/,'');return it}
+function cmpRow(label,you,bld,st,cls){return `<tr class="${cls||''}"><td>${label}</td><td class="n">${you}</td><td class="n">${bld}</td><td>${st}</td></tr>`}
+function cmpDraw(){
+ const out=$('c_res'),it=CMP.item;
+ if(!it){out.innerHTML='';return}
+ if(it==='bad'){out.innerHTML='<p class="bad">Das sieht nicht nach einem Item aus PoE2 aus.</p>';return}
+ const head=`<div class="phead" style="margin-top:14px"><div><span class="mute">${esc(it.rar?it.rar[0].toUpperCase()+it.rar.slice(1):'Item')}${it.cls?' · '+esc(it.cls):''}${it.ilvl?' · Itemlevel '+it.ilvl:''}</span><b>${esc(it.name)}</b>${it.base!==it.name?`<span class="mute">${esc(it.base)}</span>`:''}</div></div>`;
+ if(!CMP.sets){out.innerHTML=head+'<p class="mute">Ohne Build kann ich nicht vergleichen, siehe oben.</p>';return}
+ const slots=SLOT_OF(it.cls),set=CMP.sets[CMP.set];
+ if(!slots){out.innerHTML=head+'<p class="mute">Diese Art Item vergleiche ich nicht. Es geht um Ausrüstung wie Waffen, Rüstung, Schmuck, Flasks und Charms.</p>';return}
+ const cands=slots.map(s=>[s,set.slots[s]]).filter(x=>x[1]);
+ if(!cands.length){out.innerHTML=head+`<p class="mute">In „${esc(set.t)}“ hat dein Build für ${esc(slots.join(' / '))} nichts eingetragen. Wähl oben einen anderen Abschnitt.</p>`;return}
+ // Stats, die der Build irgendwo nutzt (alle Teile im Abschnitt)
+ const used=new Set();Object.values(set.slots).forEach(x=>x.mods.forEach(m=>used.add(m.k)));
+ const evalOne=([slot,b])=>{
+  if(b.rar==='unique'){const same=it.name===b.name;return {slot,b,score:same?1:null,uniq:true,same}}
+  const mine=new Map();it.mods.forEach(m=>mine.set(m.k,(mine.get(m.k)||0)+m.v));
+  const theirs=new Map();b.mods.forEach(m=>theirs.set(m.k,(theirs.get(m.k)||0)+m.v));
+  const rows=[];let sum=0,n=0;
+  for(const [k,bv] of theirs){const yv=mine.get(k);const ratio=yv==null?0:(bv?Math.min(1.5,yv/bv):1);sum+=ratio;n++;
+   rows.push({k,yv,bv,st:yv==null?'miss':ratio>=1?'up':ratio>=0.85?'eq':'down'})}
+  let extra=0;for(const [k,yv] of mine)if(!theirs.has(k)){const u=used.has(k);if(u)extra++;rows.push({k,yv,bv:null,st:u?'use':'none'})}
+  const score=n?Math.min(1.6,sum/n+Math.min(0.3,extra*0.1)):(extra?1:null);
+  return {slot,b,rows,score}};
+ const res=cands.map(evalOne);
+ // bei zwei Ringen: gegen den schwächeren vergleichen (den würdest du ersetzen)
+ const r=res.length>1?res.slice().sort((a,b)=>(b.score??0)-(a.score??0))[0]:res[0];
+ const nice=k=>esc(k.replace(/#/g,'X'));
+ const val=(v,k)=>v==null?'–':fmtC(v)+(/%/.test(k)?' %':'');
+ let verdict='',body='';
+ if(r.uniq){verdict=r.same?`<div class="vbox ok"><div class="vic">✓</div><div><div class="vt">Genau dein Build-Unique</div><div class="vsub">Dein Build nutzt in ${esc(r.slot)} „${esc(r.b.name)}“. Das ist es.</div></div></div>`
+   :`<div class="vbox bad"><div class="vic">!</div><div><div class="vt">Build nutzt hier ein Unique</div><div class="vsub">In ${esc(r.slot)} sieht dein Build „${esc(r.b.name)}“ vor. Ein anderes Item ersetzt das meist nicht, weil das Unique besondere Effekte hat.</div></div></div>`;}
+ else{
+  const s=r.score,cls=s==null?'':s>=1.05?'ok':s>=0.85?'mid':'bad';
+  const t=s==null?'Kein Vergleich möglich':s>=1.05?'Besser als dein Build-Teil':s>=0.85?'Ungefähr gleich gut':'Schwächer als dein Build-Teil';
+  const why=s==null?'Das Build-Teil hat keine Werte, die ich vergleichen kann.':`Verglichen mit „${esc(r.b.rar==='unique'?r.b.name:r.b.base)}“ (${esc(r.slot)}) aus „${esc(set.t)}“.`;
+  verdict=`<div class="vbox ${cls==='mid'?'ok mid':cls}"><div class="vic">${cls==='ok'?'▲':cls==='mid'?'≈':cls==='bad'?'▼':'?'}</div><div><div class="vt">${t}</div><div class="vsub">${why}</div></div></div>`;
+  const lab={up:'<span class="up">✓ besser oder gleich</span>',eq:'<span class="mute">≈ knapp drunter</span>',down:'<span class="down">↓ schwächer</span>',miss:'<span class="down">✗ fehlt dir</span>',use:'<span class="up">+ nützlich, dein Build nutzt das</span>',none:'<span class="mute">unnötig für deinen Build</span>'};
+  const ord={miss:0,down:1,eq:2,up:3,use:4,none:5};
+  body=`<table class="ctab"><thead><tr><th>Eigenschaft</th><th class="n">Dein Item</th><th class="n">Build</th><th>Urteil</th></tr></thead><tbody>${r.rows.sort((a,b)=>ord[a.st]-ord[b.st]).map(x=>cmpRow(nice(x.k),val(x.yv,x.k),val(x.bv,x.k),lab[x.st],x.st==='none'?'dim':'')).join('')}</tbody></table>`;
+  const bb=BASE[it.base],ob=BASE[r.b.base];
+  if(bb&&ob&&(bb[4]||bb[5]||bb[6]||ob[4]||ob[5]||ob[6])){const f=(a)=>[a[4]?`Armour ${a[4]}`:'',a[5]?`Evasion ${a[5]}`:'',a[6]?`ES ${a[6]}`:''].filter(Boolean).join(' · ')||'–';
+   body+=`<p class="mute" style="margin:10px 0 0;font-size:14px">Grundwerte der Basis: dein Item <b>${esc(f(bb))}</b> · Build-Teil <b>${esc(f(ob))}</b> (ohne Quality und Mods).</p>`}
+  if(res.length>1)body+=`<p class="mute" style="margin:6px 0 0;font-size:14px">Bei zwei Ringen vergleiche ich mit dem, den du am ehesten ersetzen würdest.</p>`;
+ }
+ out.innerHTML=head+verdict+body+'<p class="mute" style="margin:12px 0 0;font-size:13px">Grobe Einschätzung nach Werten, keine Schadensrechnung wie in Path of Building. Bei knappen Fällen lieber dort nachrechnen.</p>'}
+function cmpPaste(txt){CMP.item=gameItem(txt)||'bad';cmpDraw();$('c_res').scrollIntoView({behavior:'smooth',block:'nearest'})}
+document.addEventListener('paste',e=>{if($('cmpapp').hidden)return;const t=e.target;if(t&&t.id!=='c_pin'&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'))return;
+ const txt=(e.clipboardData||window.clipboardData)?.getData('text')||'';if(t&&t.id==='c_pin'||/^\s*(Item Class|Rarity):/m.test(txt)){e.preventDefault();$('c_pin').value='';cmpPaste(txt)}});
+$('c_pbtn').onclick=async()=>{try{cmpPaste(await navigator.clipboard.readText())}catch(e){$('c_pin').hidden=false;$('c_pin').focus()}};
+addEventListener('hashchange',()=>{if(location.hash==='#vergleich')cmpLoad()});
+if(location.hash==='#vergleich')cmpLoad();
 }
 </script>
 <script>
@@ -1343,7 +1491,7 @@ boot();
 const $=i=>document.getElementById(i);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /* ---------- Live-Updater für das Programm selbst ---------- */
-const BUILD='2026-12-19.10';
+const BUILD='2026-12-19.11';
 async function checkVersion(){if(!/^https?:$/.test(location.protocol))return;
  try{const r=await fetch('version.json',{cache:'no-store'});if(!r.ok)return;const v=await r.json();
   if(v.build&&v.build!==BUILD&&sessionStorage.getItem('upd-skip')!==v.build){$('upd').hidden=false;$('updb').onclick=()=>location.reload();$('updx').onclick=()=>{$('upd').hidden=true;try{sessionStorage.setItem('upd-skip',v.build)}catch(e){}}}}catch(e){}}
@@ -1388,7 +1536,7 @@ $('inst').onclick=async()=>{if(!instEv)return;instEv.prompt();try{await instEv.u
 addEventListener('appinstalled',()=>{$('instbox').hidden=true});document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkVersion()});
 /* ---------- Navigation ---------- */
 function show(){const v=(location.hash||'').slice(1);
- $('home').hidden=!(v===''||v==='start');$('lfapp').hidden=v!=='lootfilter';$('trapp').hidden=v!=='handel';
+ $('home').hidden=!(v===''||v==='start');$('lfapp').hidden=v!=='lootfilter';$('trapp').hidden=v!=='handel';$('cmpapp').hidden=v!=='vergleich';
  if(v==='lootfilter')dispatchEvent(new Event('resize'));
  if(v==='handel'){drawAll();if(!LIVE)loadLive()}
  scrollTo(0,0);}
@@ -1951,6 +2099,15 @@ body.rbon main.w{padding-bottom:110px}
 .mvr:hover{background:rgba(255,106,31,.07)}
 .mvr .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .wl{margin-top:14px}
+#cmpapp[hidden]{display:none}
+.cbar{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end}.cbar[hidden]{display:none}
+.cl2{display:flex;flex-direction:column;gap:6px}.cl2 select{min-height:42px}
+.ctab{width:100%;border-collapse:collapse;margin-top:14px;font-size:15px}
+.ctab th{text-align:left;color:var(--mute);font:700 13px/1 var(--fc);letter-spacing:.08em;text-transform:uppercase;padding:8px 6px;border-bottom:1px solid var(--line)}
+.ctab td{padding:9px 6px;border-bottom:1px solid var(--line);vertical-align:top}.ctab .n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.ctab tr.dim td{color:var(--mute)}
+.vbox.mid{border-color:var(--gold);background:linear-gradient(90deg,rgba(255,181,71,.12),rgba(255,181,71,.02))}.vbox.mid .vic{background:var(--gold)}.vbox.mid .vt{color:var(--gold)}
+@media(max-width:600px){.ctab{font-size:13px}.ctab td,.ctab th{padding:7px 3px}}
 .pbar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:0 0 14px;padding:10px 14px;border:1px dashed #5a3d28;border-radius:10px;color:var(--mute);font-size:15px}
 .pbar span{flex:1 1 300px}.pbar button{min-height:38px}.pbar textarea{flex-basis:100%;min-height:60px}
 .pres{border-color:#ff7a2a}.pres[hidden]{display:none}
