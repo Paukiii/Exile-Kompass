@@ -48,6 +48,7 @@ select,input[type=text],input[type=number],input[type=search],textarea{backgroun
   <p class="eyebrow">Path of Exile 2 · Werkzeugkiste</p>
   <h1>Exile Kompass</h1>
   <p class="sub">Besserer Loot. Besserer Handel. Such dir aus, womit du loslegst.</p>
+  <div class="remind" id="remind" hidden role="status"><span class="ri" aria-hidden="true">⚠</span><div><b>Filter neu speichern?</b> <span id="remindt"></span><div class="row"><button class="pri" id="remgo">Zum Speichern</button><button id="remx">Später</button></div></div></div>
   <div class="tiles">
    <button class="tile" data-go="lootfilter">
     <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M8 12h48L38 34v16l-12 6V34z" fill="#d4ad62"/><circle cx="50" cy="48" r="8" fill="#ff3cdc"/></svg>
@@ -76,7 +77,7 @@ select,input[type=text],input[type=number],input[type=search],textarea{backgroun
 <button class="back" data-go="">← Start</button>
 <h1>PoE2 Handel</h1>
 <p id="trrate">Noch keine Kurse eingetragen.</p>
-<nav id="trtabs"><button data-tt="kurs" aria-selected="true">1 · Kurse &amp; Umrechner</button><button data-tt="vgl">2 · Was ist günstiger?</button><button data-tt="hist">3 · Preisverlauf</button><button data-tt="watch">4 · Merkliste</button></nav>
+<nav id="trtabs"><button data-tt="kurs" aria-selected="true">1 · Kurse &amp; Umrechner</button><button data-tt="vgl">2 · Was ist günstiger?</button><button data-tt="hist">3 · Preisverlauf</button><button data-tt="watch">4 · Merkliste</button><button data-tt="wealth">5 · Vermögen</button></nav>
 </div></header>
 <style>
 .ttab{display:none}.ttab.on{display:block}
@@ -200,6 +201,28 @@ select,input[type=text],input[type=number],input[type=search],textarea{backgroun
    <div id="w_note" class="ask"></div>
    <div id="w_list"></div>
   </div>
+ </div>
+</section>
+
+<section class="ttab" id="tt-wealth">
+ <div class="card">
+  <h2>Vermögen</h2>
+  <p class="mute" style="margin-top:0">Trag ein, was du an Currency, Runes, Omens, Essences usw. hast. Ich rechne mit den aktuellen Preisen aus, was alles zusammen wert ist. Einmal am Tag wird dein Stand automatisch gemerkt, so siehst du, wie dein Vermögen wächst.</p>
+  <div id="v_off" class="ask" hidden></div>
+  <div id="v_main">
+   <div class="vtot" id="v_tot"></div>
+   <div class="hbar">
+    <div class="combo hcombo"><input id="v_item" type="text" role="combobox" aria-expanded="false" aria-controls="v_list" placeholder="Item suchen, z. B. Exalted Orb" autocomplete="off" spellcheck="false" aria-label="Item"><button id="v_dd" type="button" aria-label="Alle Items anzeigen">▾</button><div id="v_list" class="cl" role="listbox" hidden></div></div>
+    <input id="v_qty" type="number" inputmode="numeric" min="0" step="1" placeholder="Anzahl" aria-label="Anzahl" style="width:8em">
+    <button class="pri" id="v_add">Hinzufügen</button>
+   </div>
+   <p id="v_msg" class="mute" style="margin:8px 0 0"></p>
+   <div id="v_rows"></div>
+  </div>
+ </div>
+ <div class="card" id="v_histc">
+  <h2>Verlauf</h2>
+  <div id="v_hist"></div>
  </div>
 </section>
 </main>
@@ -491,7 +514,7 @@ ol{padding-left:22px}ol li{margin:4px 0}
  <div class="card">
   <h2>Einstellungen teilen</h2>
   <p class="mute" style="margin-top:0">Macht aus deinen Einstellungen einen Code: Klasse, Ausrüstung, Build, eigene Regeln und Strenge. Schick ihn deinem Kollegen, er fügt ihn bei sich unten ein.</p>
-  <div class="row" style="margin-top:0"><button id="exp">Code erstellen</button><button id="cpy" hidden>Kopieren</button><span id="expst" class="mute"></span></div>
+  <div class="row" style="margin-top:0"><button id="exp">Code erstellen</button><button id="cpy" hidden>Code kopieren</button><button id="lnk" hidden>🔗 Link kopieren</button><span id="expst" class="mute"></span></div>
   <textarea id="expo" readonly hidden style="margin-top:10px"></textarea>
   <p style="margin:16px 0 6px"><b>Code von einem Kollegen übernehmen</b> <span class="mute">– ersetzt deine aktuellen Einstellungen</span></p>
   <textarea id="impo" spellcheck="false" placeholder="LF2-… hier einfügen"></textarea>
@@ -842,8 +865,23 @@ function nsMerged(lv){
 /* Namen, die das Spiel nicht (mehr) kennt. Ein unbekannter BaseType lässt PoE2 den GANZEN Filter ablehnen,
    deshalb werden sie beim Erzeugen entfernt; Blöcke, die dadurch leer würden, fallen ganz weg. */
 const BAD_BASES=new Set(['Crimson Copper','Crimson Iron','Crimson Leather','Crimson Silver','Scarlet Hide']);
+/* Automatischer Namens-Check: die Online-Version lädt stündlich die aktuelle Itemliste des Spiels (data/bases.json).
+   Unbekannte Namen fliegen beim Erzeugen raus. Wirken zu viele Namen unbekannt, ist eher die Liste veraltet
+   (z. B. direkt nach einem Patch) – dann wird nur die feste Sperrliste angewendet. */
+let VALID=null,VHASH=null,LASTCLEAN=null;const MAXDROP=40;
+async function loadBases(){if(!/^https?:$/.test(location.protocol))return;
+ try{const r=await fetch('data/bases.json',{cache:'no-cache'});if(!r.ok)return;const j=await r.json();
+  if(Array.isArray(j.names)&&j.names.length>1000){VALID=new Set(j.names);VHASH=j.hash||null}}catch(e){}}
 function cleanBases(txt){
- const L=txt.split('\n'),out=[];let blk=null,drop=false;
+ const L=txt.split('\n'),unknown=new Set();
+ if(VALID){const sub=new Map();
+  for(const l of L){if(!/^\s*BaseType\b/.test(l))continue;const exact=/^\s*BaseType\s*==/.test(l);
+   for(const m of l.matchAll(/"([^"]*)"/g)){const n=m[1];if(BAD_BASES.has(n)||VALID.has(n))continue;
+    if(!exact){let k=sub.get(n);if(k===undefined){k=false;for(const v of VALID)if(v.includes(n)){k=true;break}sub.set(n,k)}if(k)continue}
+    unknown.add(n)}}}
+ const skip=unknown.size>MAXDROP,found=new Set();
+ const bad=n=>{const b=BAD_BASES.has(n)||(!skip&&unknown.has(n));if(b)found.add(n);return b};
+ const out=[];let blk=null,drop=false;
  const flush=()=>{if(blk){if(!drop)out.push(...blk);blk=null;drop=false}};
  for(const l of L){
   if(/^(Show|Hide|Minimal)\b/.test(l)){flush();blk=[l];continue}
@@ -851,10 +889,11 @@ function cleanBases(txt){
   let x=l;
   if(/^\s*BaseType\b/.test(l)){
    const names=[...l.matchAll(/"([^"]*)"/g)].map(m=>m[1]);
-   if(names.some(n=>BAD_BASES.has(n))){const keep=names.filter(n=>!BAD_BASES.has(n));
+   if(names.some(bad)){const keep=names.filter(n=>!bad(n));
     if(!keep.length)drop=true;else x=l.replace(/^(\s*BaseType\s*(==)?\s*).*$/,(m,a)=>a+keep.map(n=>`"${n}"`).join(' '))}}
   if(blk)blk.push(x);else out.push(x)}
- flush();return out.join('\n')}
+ flush();LASTCLEAN={removed:[...found].sort(),skipped:skip?unknown.size:0,checked:!!VALID};
+ return out.join('\n')}
 function genFile(){return cleanBases(genFileRaw())}
 function genFileRaw(){
  const lv=LV(),ns=nsMerged(lv);
@@ -912,10 +951,10 @@ $('gen').onclick=async()=>{
    if(d.name!=='Path of Exile 2') $('gstat').innerHTML=`<span class="bad">Achtung: gewählter Ordner heißt „${esc(d.name)}“, nicht „Path of Exile 2“.</span> `;
    {const fh=await d.getFileHandle(FN,{create:true});const w=await fh.createWritable();await w.write(text);await w.close()}
    try{save();const bh=await d.getFileHandle('Claude Build Auto - Sicherung.json',{create:true});const bw=await bh.createWritable();await bw.write(bkData());await bw.close()}catch(e){}
-   $('gstat').innerHTML+='<span class="ok">✓ Filter gespeichert. Ingame auswählen oder neu laden.</span>';modeInfo();
+   $('gstat').innerHTML+='<span class="ok">✓ Filter gespeichert. Ingame auswählen oder neu laden.</span>'+cleanInfo();modeInfo();markSaved();
    $('files').innerHTML=`<div class="f"><b>Claude Build Auto</b><span class="mute">${Math.round(text.length/1024)} KB · gespeichert</span></div>`;
   }else{
-   $('gstat').innerHTML='<span class="ok">✓ Fertig.</span>';
+   $('gstat').innerHTML='<span class="ok">✓ Fertig.</span>'+cleanInfo();markSaved();
    $('files').innerHTML=`<div class="f"><b>Claude Build Auto</b><span class="mute">${Math.round(text.length/1024)} KB · als „${FN}“ in <code>Dokumente\\My Games\\Path of Exile 2</code> legen</span><div class="row"><button class="pri" data-f="0">Herunterladen</button><button data-c="0">Text kopieren</button></div></div>`;
    $('files').onclick=async e=>{const b=e.target.closest('button');if(!b)return;
     if(b.dataset.f!=null){try{download(FN,text);b.textContent='✓ Download gestartet'}catch(err){b.textContent='Download blockiert – nimm „Text kopieren“'}}
@@ -925,6 +964,10 @@ $('gen').onclick=async()=>{
  btn.disabled=false;
 };
 
+function cleanInfo(){const c=LASTCLEAN;if(!c)return '';
+ if(c.skipped)return `<br><span class="mute">Namens-Check übersprungen: ${c.skipped} Namen wirken unbekannt, vermutlich ist die Itemliste nach einem Patch noch nicht aktuell. Lädt der Filter ingame nicht, schick mir die Fehlermeldung.</span>`;
+ return c.removed.length?`<br><span class="mute">Automatisch entfernt, weil das Spiel sie nicht kennt: ${c.removed.map(esc).join(', ')}.</span>`:(c.checked?'<br><span class="mute">Namens-Check: alle Itemnamen sind dem Spiel bekannt.</span>':'')}
+function markSaved(){try{localStorage.setItem('ek_saved',JSON.stringify({t:Date.now(),h:VHASH,live:!!S.quick?.live?.on}))}catch(e){}}
 /* ---------- demo ---------- */
 $('demo').onclick=()=>{$('code').value=DEMO;readBuild(DEMO)};
 const DEMO="eJytmF9v2jAUxd_zKay8Th3YQEcnYApdy5jarS2t-nxJLo2F_yDboHaffoJWA5zGTKZvgWuO-d17Thyl9-1ZCrJCY7lW_ZR-bqYEVa4Lrp766cP95Uk3_Tbo3YArf8-GSy7WBTbobS6JwBWKfnrWTEkuwNpfILGfXms1TwnYHFVxvv16rFZ6jiZtDHpjh9ISyB1f4fp6gq6f0vS1QHix-ZDcgeHu5Su5y-4uku9aSzIyfJGMtCt5Tm6XYBwa62A2S8ZyIXjOnf1KmsmnTpM4TSQ8c7mU5IrPMOk11tI7G7D6DS4hR3INdh4h26qXfYRnLMhPyOfoIpTbO8rX2Wh8nlxyI8nQQI7GEj0jrkRyqZ8jtDv1__oKcizIUGtnI4RP64UzOUVDMrkUUe34Uq88WUupp2Md0q3f4d7wKYhYj5wFmqLyUhvukIzATCO0abNik8mCq_UIP8IoNJDLK_4HTGFzEBjtFxqI5UiLIt4vNJDMTHEJx9qFtgOOLKHAItYvNBDPcwGqQOu4wvhbCz2tmOYHmAI_zjaBtF4huBLNQoA7wjeBsGZTi8od4ZxAXidccevQHH0aNUPHkeHFUsW6hwUi-yCnBkTsvYaxim1GBtQHeYYFAnsOKxDmJdouLJDVY-3CAmnN8Inbo70SOFRHhiu1PvtizRIIarZcOz36ZGLdiltutOC2_KibDAvk9LuBOdo5V9GWaQUSeqxlWrsRffg1vn24SO5LJEOhdUHuS21UkqFWwafeXdUJurenaOK4E9hPs9wResLSQW8itCNq80T-iLDQitCUcIdyvPlBY2_FDxQS3bbOvPpQFy8kM1IvzXZRy1s0EnqFdltvV0S02yl3vPJrW7f103W98Ya5z8v2eFuHaL8coO3-D-3ZAVraDONSv-c-L2X1wK094M7B8fqj8YlpdTbvIFN_RBXm0wPMfucrzN165vY_5gsw4oVcw8IeBPenVDF2dUrvgDN_Vj44qwZkD5z5A_DBWbsevLMFV8UTSDxEzfw5Vairc3qP2p9WhboalH1qv_s-dcvv_hsL21lC9xuzubKDXsN_NfEXQLlTYw==";
@@ -946,8 +989,18 @@ async function unpackS(code){
  if(o.v!==1||!CLS[o.cls])throw new Error('Code ist beschädigt oder von einer anderen Version.');
  return o;
 }
-$('exp').onclick=async()=>{try{const c=await packS();$('expo').value=c;$('expo').hidden=false;$('cpy').hidden=false;$('expst').textContent=`${c.length} Zeichen`;$('expo').select()}catch(e){$('expst').innerHTML=`<span class="bad">${esc(e.message)}</span>`}};
+$('exp').onclick=async()=>{try{const c=await packS();$('expo').value=c;$('expo').hidden=false;$('cpy').hidden=false;$('lnk').hidden=!/^https?:$/.test(location.protocol);$('expst').textContent=`${c.length} Zeichen`;$('expo').select()}catch(e){$('expst').innerHTML=`<span class="bad">${esc(e.message)}</span>`}};
 $('cpy').onclick=async()=>{try{await navigator.clipboard.writeText($('expo').value);$('cpy').textContent='✓ Kopiert'}catch(e){$('expo').select();$('expst').textContent='Markiert – mit Strg+C kopieren.'}};
+$('lnk').onclick=async()=>{const url=`${location.origin}${location.pathname}?k=${encodeURIComponent($('expo').value)}#lootfilter`;
+ const warn=url.length>1900?` <span class="bad">Achtung: ${url.length} Zeichen, für eine Discord-Nachricht zu lang (max. 2000). Schick dann lieber den Code als Datei.</span>`:'';
+ try{await navigator.clipboard.writeText(url);$('lnk').textContent='✓ Link kopiert';$('expst').innerHTML=`Link kopiert (${url.length} Zeichen). Dein Kollege klickt drauf und wird gefragt, ob er die Einstellungen übernehmen will.${warn}`}
+ catch(e){$('expo').value=url;$('expo').select();$('expst').innerHTML='Link steht im Feld – mit Strg+C kopieren.'+warn}};
+/* Link mit ?k=LF2-… geöffnet: Teilen-Reiter zeigen und wie beim Einfügen nachfragen */
+function linkImport(){const k=new URLSearchParams(location.search).get('k');if(!k||!k.startsWith('LF2-'))return;
+ try{history.replaceState(null,'',location.pathname+'#lootfilter')}catch(e){}
+ if(location.hash!=='#lootfilter')location.hash='lootfilter';
+ document.querySelector('#tabs [data-t="share"]').click();$('impo').value=k;$('imp').click();
+ setTimeout(()=>$('impask').scrollIntoView({behavior:'smooth',block:'center'}),300)}
 let IMPO=null;
 const IMPK=['cls','subs','weaps','sets','map','rules','egTier','strict','quick','style'];
 function freeName(base){let n=base,i=2;while(PROF.list[n])n=`${base} ${i++}`;return n}
@@ -1257,6 +1310,8 @@ async function boot(){
  ITEMMAP=new Map(DATA.items.map(i=>[i[0].toLowerCase(),i]));
  if(canDir){try{dirH=await idb('readonly',s=>s.get('dir'))||null}catch(e){}}
  modeInfo();
+ await loadBases();
+ linkImport();
 }
 boot();
 }
@@ -1267,7 +1322,7 @@ boot();
 const $=i=>document.getElementById(i);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /* ---------- Live-Updater für das Programm selbst ---------- */
-const BUILD='2026-12-19.6';
+const BUILD='2026-12-19.7';
 async function checkVersion(){if(!/^https?:$/.test(location.protocol))return;
  try{const r=await fetch('version.json',{cache:'no-store'});if(!r.ok)return;const v=await r.json();
   if(v.build&&v.build!==BUILD&&sessionStorage.getItem('upd-skip')!==v.build){$('upd').hidden=false;$('updb').onclick=()=>location.reload();$('updx').onclick=()=>{$('upd').hidden=true;try{sessionStorage.setItem('upd-skip',v.build)}catch(e){}}}}catch(e){}}
@@ -1283,7 +1338,22 @@ async function loadNews(){
   $('newsbox').hidden=false;
   try{localStorage.setItem('ek_news_seen2',String(Math.max(max,seen||0)))}catch(e){}
  }catch(e){}}
-loadNews();
+loadNews().then(checkSaved);
+/* Erinnerung: seit dem letzten Speichern neue Itemliste (Patch), Patchnotes oder alte Live-Preise? */
+async function checkSaved(){
+ if(!/^https?:$/.test(location.protocol))return;
+ let sv=null;try{sv=JSON.parse(localStorage.getItem('ek_saved')||'null')}catch(e){}if(!sv||!sv.t)return;
+ const why=[];let key='';
+ try{const r=await fetch('data/bases.json',{cache:'no-cache'});if(r.ok){const b=await r.json();if(b.hash&&sv.h&&b.hash!==sv.h){why.push('hat sich die Itemliste des Spiels geändert (neuer Patch)');key+='b'+b.hash}}}catch(e){}
+ try{const r=await fetch('data/news.json',{cache:'no-cache'});if(r.ok){const j=await r.json();const p=(j.items||[]).find(x=>x.kind==='patch'&&Date.parse(x.date)>sv.t);if(p){why.push(`hat GGG „${p.title}“ veröffentlicht`);key+='n'+p.id}}}catch(e){}
+ if(sv.live&&Date.now()-sv.t>2*864e5){why.push('sind die Live-Preise in deinem Filter älter als 2 Tage');key+='l'+Math.floor(sv.t/864e5)}
+ if(!why.length)return;
+ try{if(localStorage.getItem('ek_remx')===key)return}catch(e){}
+ const d=new Date(sv.t).toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit'});
+ $('remindt').textContent=`Seit du deinen Lootfilter am ${d} gespeichert hast, ${why.join(' und ')}. Speicher ihn einmal neu, damit er ingame aktuell bleibt und sicher lädt.`;
+ $('remind').hidden=false;
+ $('remgo').onclick=()=>{$('remind').hidden=true;location.hash='lootfilter';setTimeout(()=>document.querySelector('#tabs [data-t="save"]').click(),60)};
+ $('remx').onclick=()=>{$('remind').hidden=true;try{localStorage.setItem('ek_remx',key)}catch(e){}}}
 /* ---------- als App installierbar (PWA) ---------- */
 if(/^https?:$/.test(location.protocol)&&'serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 let instEv=null;
@@ -1382,7 +1452,7 @@ function drawVgl(){
 
 /* Preis hübsch: ab 1 Divine in Divine, sonst in Exalted */
 const niceP=d=>d>=1?`${fmt(d)} Divine`:d*R().ex>=1?`${fmt(d*R().ex)} Exalted`:`${fmt(d*R().ex)} Exalted`;
-function drawAll(){drawRates();drawConv();drawVgl();drawHist();drawWatch()}
+function drawAll(){drawRates();drawConv();drawVgl();drawHist();drawWatch();drawWealth()}
 /* Startwerte in die Felder */
 if(T.rates.ex)$('r_ex').value=T.rates.ex;if(T.rates.ch)$('r_ch').value=T.rates.ch;
 $('u_amt').value=T.u.v;$('u_cur').value=T.u.c;$('a_amt').value=T.a.v;$('a_cur').value=T.a.c;$('b_amt').value=T.b.v;$('b_cur').value=T.b.c;
@@ -1604,12 +1674,56 @@ $('w_list').addEventListener('change',e=>{const el=e.target,i=el.dataset.wi;if(i
 $('w_list').addEventListener('click',e=>{const d=e.target.closest('[data-wdel]');if(d){const w=T.watch.splice(+d.dataset.wdel,1)[0];if(w)delete T.wn[w.n];saveT();drawWatch();return}
  const h=e.target.closest('[data-hn]');if(h){T.h.n=h.dataset.hn;saveT();tab('hist')}});
 let rsz=0;addEventListener('resize',()=>{clearTimeout(rsz);rsz=setTimeout(()=>{if(!$('trapp').hidden&&$('tt-hist').classList.contains('on'))drawHist()},200)});
+/* ---------- Vermögen ---------- */
+T.wealth=Object.assign({items:[],hist:[]},T.wealth||{});
+const wPrice=n=>{const lp=LIVE&&LIVE.items[n];return n===DIV?1:(lp?lp.d:null)};
+function wTotal(){let d=0,miss=0;for(const w of T.wealth.items){const p=wPrice(w.n);if(p==null)miss++;else d+=p*w.q}return {d,miss}}
+function drawWealth(){
+ if(!$('tt-wealth').classList.contains('on'))return;
+ if(!ONLINE||!LIVE||!ok()){$('v_off').hidden=false;$('v_off').innerHTML=ONLINE?'Die Live-Preise werden noch geladen …':'Der Vermögens-Rechner braucht die Live-Preise und geht deshalb nur in der <b>Online-Version</b>.';$('v_main').hidden=true;$('v_histc').hidden=true;return}
+ $('v_off').hidden=true;$('v_main').hidden=false;$('v_histc').hidden=false;
+ const {d,miss}=wTotal(),ex=R().ex;
+ // einmal pro Tag den Stand merken (gleicher Tag: aktualisieren)
+ if(T.wealth.items.length){const day=new Date().toISOString().slice(0,10),h=T.wealth.hist,l=h[h.length-1];
+  if(l&&l.d===day)l.v=+d.toPrecision(5);else h.push({d:day,v:+d.toPrecision(5)});if(h.length>120)h.splice(0,h.length-120);saveT()}
+ const h=T.wealth.hist,prev=h.length>1?h[h.length-2]:null,chg=prev&&prev.v?(d/prev.v-1)*100:null;
+ $('v_tot').innerHTML=`<div><span class="mute">Gesamtwert</span><b>${fmt(d)} Divine</b><span class="mute">≈ ${fmt(d*ex)} Exalted · ${fmt(d*R().ch)} Chaos</span></div>${chg!=null?`<div><span class="mute">Seit ${esc(new Date(prev.d).toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit'}))}</span><b>${pct(chg)}</b></div>`:''}`;
+ const rows=T.wealth.items.map((w,i)=>{const p=wPrice(w.n),v=p==null?null:p*w.q;return {w,i,p,v}}).sort((a,b)=>(b.v??-1)-(a.v??-1));
+ $('v_rows').innerHTML=rows.length?`<div class="vl">${rows.map(({w,i,p,v})=>`<div class="vr">
+   <div class="vn"><b>${esc(w.n)}</b><span class="mute">${p==null?'kein Preis bekannt':'je '+esc(w.n===DIV?fmt(ex)+' Exalted':niceP(p))}</span></div>
+   <label class="vq"><span class="mute">Anzahl</span><input type="number" inputmode="numeric" min="0" step="1" value="${w.q}" data-vi="${i}" aria-label="Anzahl ${esc(w.n)}"></label>
+   <div class="vv">${v==null?'<span class="mute">–</span>':`<b>${fmt(v)} Div</b><span class="mute">${fmt(v*ex)} Ex</span>`}</div>
+   <div class="vp">${v!=null&&d?`<span style="width:${Math.max(2,v/d*100).toFixed(1)}%"></span>`:''}</div>
+   <button data-vdel="${i}" aria-label="${esc(w.n)} entfernen" class="wx">✕</button></div>`).join('')}</div>${miss?`<p class="mute" style="margin:8px 0 0">${miss} ${miss===1?'Eintrag hat':'Einträge haben'} keinen Live-Preis und ${miss===1?'zählt':'zählen'} nicht mit.</p>`:''}`
+  :'<p class="mute" style="margin-top:14px">Noch nichts eingetragen. Such oben ein Item, gib die Anzahl ein und drück „Hinzufügen“.</p>';
+ const hs=h.slice(-60);
+ if(hs.length<2){$('v_hist').innerHTML='<p class="mute" style="margin:0">Ab morgen siehst du hier, wie sich dein Vermögen entwickelt. Jeden Tag, an dem du den Reiter öffnest, wird ein Punkt gemerkt.</p>';return}
+ const W=Math.max(300,$('v_hist').clientWidth||700),H=170,L=8,Rr=64,Tp=12,B=24,lo=Math.min(...hs.map(x=>x.v)),hi=Math.max(...hs.map(x=>x.v)),pad=(hi-lo)*0.1||hi*0.05||1;
+ const X=i=>L+i/(hs.length-1)*(W-L-Rr),Y=v=>Tp+(1-(v-(lo-pad))/((hi+pad)-(lo-pad)))*(H-Tp-B);
+ const line=hs.map((x,i)=>`${i?'L':'M'}${X(i).toFixed(1)},${Y(x.v).toFixed(1)}`).join(''),up=hs[hs.length-1].v>=hs[0].v,col=up?'#2ebd85':'#f6465d';
+ $('v_hist').innerHTML=`<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block" role="img" aria-label="Vermögensverlauf"><defs><linearGradient id="vg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity=".28"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient></defs>
+  ${[lo,hi].map(v=>`<line x1="${L}" x2="${W-Rr}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" stroke="#241c17"/><text x="${W-Rr+8}" y="${(Y(v)+4).toFixed(1)}" fill="#8f8172" font-size="11.5">${fmt(v)}</text>`).join('')}
+  <path d="${line}L${X(hs.length-1).toFixed(1)},${H-B}L${X(0).toFixed(1)},${H-B}Z" fill="url(#vg)"/><path d="${line}" fill="none" stroke="${col}" stroke-width="2"/>
+  <text x="${L}" y="${H-6}" fill="#8f8172" font-size="11.5">${esc(new Date(hs[0].d).toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit'}))}</text><text x="${W-Rr}" y="${H-6}" fill="#8f8172" font-size="11.5" text-anchor="end">heute</text></svg>
+  <p class="mute" style="margin:6px 0 0;font-size:14px">Werte in Divine. ${pct((hs[hs.length-1].v/hs[0].v-1)*100)} seit ${esc(new Date(hs[0].d).toLocaleDateString('de-DE'))}.</p>`;
+}
+combo($('v_item'),$('v_dd'),$('v_list'),n=>{$('v_qty').focus()});
+$('v_add').onclick=()=>{const v=$('v_item').value.trim(),n=names().find(x=>x.toLowerCase()===v.toLowerCase()),q=Math.floor(+$('v_qty').value);
+ if(!n){$('v_msg').innerHTML='<span class="bad">Bitte ein Item aus der Liste wählen.</span>';return}
+ if(!(q>0)){$('v_msg').innerHTML='<span class="bad">Bitte eine Anzahl eingeben.</span>';$('v_qty').focus();return}
+ const ex=T.wealth.items.find(w=>w.n===n);if(ex)ex.q+=q;else T.wealth.items.push({n,q});
+ $('v_msg').innerHTML=ex?`<span class="ok">✓ ${esc(n)}: jetzt ${ex.q} Stück.</span>`:`<span class="ok">✓ ${esc(n)} hinzugefügt.</span>`;
+ $('v_item').value='';$('v_qty').value='';saveT();drawWealth();$('v_item').focus()};
+$('v_qty').addEventListener('keydown',e=>{if(e.key==='Enter')$('v_add').click()});
+$('v_rows').addEventListener('change',e=>{const i=e.target.dataset.vi;if(i==null)return;const q=Math.max(0,Math.floor(+e.target.value||0));
+ if(q===0)T.wealth.items.splice(+i,1);else T.wealth.items[+i].q=q;saveT();setTimeout(drawWealth,0)});
+$('v_rows').addEventListener('click',e=>{const b=e.target.closest('[data-vdel]');if(!b)return;T.wealth.items.splice(+b.dataset.vdel,1);saveT();drawWealth()});
 /* nach jedem Live-Update: Verlauf nachladen, Alarme prüfen, Lootfilter informieren */
-async function afterLive(){window.POE2LIVE=LIVE;try{dispatchEvent(new Event('poe2live'))}catch(e){}
+async function afterLive(){window.POE2LIVE=LIVE;try{drawWealth()}catch(e){}try{dispatchEvent(new Event('poe2live'))}catch(e){}
  if(T.watch.length||HIST)await loadHist(true);checkAlarms();if(!$('trapp').hidden)drawHist()}
 
 if(ONLINE)$('homefoot').textContent='Online-Version: Kurse und Börsenpreise kommen stündlich von poe.ninja, neue Versionen werden automatisch angeboten.';
-tab(['kurs','vgl','hist','watch'].includes(T.tab)?T.tab:'kurs');show();
+tab(['kurs','vgl','hist','watch','wealth'].includes(T.tab)?T.tab:'kurs');show();
 }
 </script>
 
@@ -1694,6 +1808,8 @@ nav button[aria-selected=true]::after{content:"";position:absolute;left:10px;rig
 .tile em{font:700 16px/1 var(--fc);letter-spacing:.14em;text-transform:uppercase;color:#ff9a4a}
 .tile:hover em{color:#ffc062}
 #home footer{color:#8a7b6d}
+.remind{display:flex;gap:14px;align-items:flex-start;text-align:left;margin:0 0 22px;padding:14px 16px;border:1px solid #ff7a2a;border-radius:12px;background:rgba(255,106,31,.1)}.remind[hidden]{display:none}
+.remind .ri{font-size:22px;line-height:1.2;color:#ffb070}.remind .row{margin-top:10px}
 .news{margin-top:36px;text-align:left}.news[hidden]{display:none}
 .nhead{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:baseline;justify-content:space-between;border-bottom:1px solid #3a2a1e;padding-bottom:8px}
 .nhead h2{font-size:28px;margin:0}.nhead span{font-size:15px;color:var(--mute)}
@@ -1753,6 +1869,15 @@ body.rbon main.w{padding-bottom:110px}
 .mvr:hover{background:rgba(255,106,31,.07)}
 .mvr .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .wl{margin-top:14px}
+.vtot{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:16px}.vtot div{background:var(--p2);border-radius:12px;padding:12px 16px;display:flex;flex-direction:column}
+.vtot div:first-child{flex:1 1 260px}.vtot b{font:800 36px/1.15 var(--fd);margin:2px 0}
+.vl{margin-top:14px}
+.vr{display:grid;grid-template-columns:minmax(0,1.6fr) 120px minmax(110px,auto) 1fr auto;gap:14px;align-items:center;padding:10px 4px;border-bottom:1px solid var(--line)}
+.vn{display:flex;flex-direction:column}.vn span{font-size:14px}
+.vq{display:flex;flex-direction:column;font-size:13px}.vq input{min-height:38px;padding:6px 8px;width:100%}
+.vv{display:flex;flex-direction:column;text-align:right;font-variant-numeric:tabular-nums}.vv span{font-size:14px}
+.vp{height:8px;background:#1a1411;border-radius:99px;overflow:hidden}.vp span{display:block;height:100%;background:var(--ember);border-radius:99px}
+@media(max-width:820px){.vr{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:'n x' 'q v' 'p p'}.vn{grid-area:n}.wx{grid-area:x}.vq{grid-area:q}.vv{grid-area:v}.vp{grid-area:p}}
 .wrow{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(130px,auto) 126px minmax(0,1.5fr) auto;gap:14px;align-items:center;padding:12px 10px;border-bottom:1px solid var(--line);border-radius:8px}
 .wrow.hit{background:linear-gradient(90deg,rgba(255,181,71,.13),rgba(255,181,71,.02));box-shadow:inset 3px 0 0 var(--gold)}
 .wn{display:flex;flex-direction:column;gap:3px}

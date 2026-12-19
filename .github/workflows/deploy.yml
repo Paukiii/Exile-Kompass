@@ -35,6 +35,9 @@ jobs:
       - name: Neues von GGG (PoE2-Foren)
         run: node scripts/news.mjs
         continue-on-error: true
+      - name: Itemliste des Spiels (Namens-Check für den Lootfilter)
+        run: node scripts/bases.mjs
+        continue-on-error: true
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
