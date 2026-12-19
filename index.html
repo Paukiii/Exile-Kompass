@@ -130,6 +130,8 @@ select,input[type=text],input[type=number],input[type=search],textarea{backgroun
 @media(max-width:600px){#trapp .tbl{font-size:14px}#trapp .tbl th,#trapp .tbl td{padding:6px 4px}}
 </style>
 <main class="w">
+<div class="pbar"><span>📋 <b>Item einfügen:</b> im Spiel mit der Maus übers Item, <b>Strg + C</b> drücken, dann hier <b>Strg + V</b>.</span><button id="pbtn">Aus Zwischenablage holen</button><textarea id="pin" hidden rows="2" placeholder="Hier klicken und Strg + V drücken" aria-label="Item-Text einfügen"></textarea></div>
+<div id="pres" class="card pres" hidden aria-live="polite"></div>
 <section class="ttab on" id="tt-kurs">
  <div class="card">
   <h2>Aktuelle Kurse</h2>
@@ -1341,7 +1343,7 @@ boot();
 const $=i=>document.getElementById(i);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /* ---------- Live-Updater für das Programm selbst ---------- */
-const BUILD='2026-12-19.9';
+const BUILD='2026-12-19.10';
 async function checkVersion(){if(!/^https?:$/.test(location.protocol))return;
  try{const r=await fetch('version.json',{cache:'no-store'});if(!r.ok)return;const v=await r.json();
   if(v.build&&v.build!==BUILD&&sessionStorage.getItem('upd-skip')!==v.build){$('upd').hidden=false;$('updb').onclick=()=>location.reload();$('updx').onclick=()=>{$('upd').hidden=true;try{sessionStorage.setItem('upd-skip',v.build)}catch(e){}}}}catch(e){}}
@@ -1742,6 +1744,62 @@ $('v_qty').addEventListener('keydown',e=>{if(e.key==='Enter')$('v_add').click()}
 $('v_rows').addEventListener('change',e=>{const i=e.target.dataset.vi;if(i==null)return;const q=Math.max(0,Math.floor(+e.target.value||0));
  if(q===0)T.wealth.items.splice(+i,1);else T.wealth.items[+i].q=q;saveT();setTimeout(drawWealth,0)});
 $('v_rows').addEventListener('click',e=>{const b=e.target.closest('[data-vdel]');if(!b)return;T.wealth.items.splice(+b.dataset.vdel,1);saveT();drawWealth()});
+/* ---------- Item einfügen (Strg+C im Spiel → Strg+V hier) ---------- */
+/* PoE2-Format: „Item Class: …“, „Rarity: …“, dann Name (bei Rare/Unique zwei Zeilen: Name + Basis), Abschnitte mit „--------“ getrennt */
+function parseItem(txt){
+ txt=String(txt||'').slice(0,8000).replace(/\r/g,'');
+ if(!/^\s*(Item Class|Rarity):/m.test(txt))return null;
+ const sec=txt.split(/\n-{4,}\n?/).map(s=>s.split('\n').map(l=>l.trim()).filter(l=>l&&!/^\{/.test(l)));
+ const head=sec[0]||[];let cls='',rar='';const nm=[];
+ for(const l of head){let m;if(m=l.match(/^Item Class:\s*(.+)$/))cls=m[1];else if(m=l.match(/^Rarity:\s*(.+)$/))rar=m[1];else nm.push(l)}
+ if(!nm.length)return null;
+ const it={cls,rar,name:nm[0],base:nm[1]||nm[0],qty:1,ilvl:null,mods:[],corrupted:false};
+ for(const s of sec.slice(1)){for(const l of s){let m;
+  if(m=l.match(/^Stack Size:\s*([\d.,]+)/))it.qty=+m[1].replace(/[.,]/g,'')||1;
+  else if(m=l.match(/^Item Level:\s*(\d+)/))it.ilvl=+m[1];
+  else if(/^Corrupted$/i.test(l))it.corrupted=true}}
+ // Mods = Abschnitte nach „Item Level“, ohne Hinweis-/Anforderungstexte
+ const li=sec.findIndex(s=>s.some(l=>/^Item Level:/.test(l)));
+ if(li>=0)for(const s of sec.slice(li+1))for(const l of s)if(!/^(Corrupted|Note:|Requires|Place into|Right click|Can be|Shift click|Travel|Socketed|Unidentified|Mirrored)/i.test(l)&&l.length<160)it.mods.push(l.replace(/\s*\((implicit|rune|enchant|crafted|desecrated|fractured)\)$/i,''));
+ it.mods=it.mods.slice(0,14);
+ return it}
+function tradeUrl(it){
+ const lg=LIVE&&LIVE.league?LIVE.league:'Standard';
+ const q={query:{status:{option:'online'},filters:{}},sort:{price:'asc'}};
+ if(/^unique$/i.test(it.rar)){q.query.name=it.name;q.query.type=it.base}
+ else{q.query.type=it.base;const r=/^rare$/i.test(it.rar)?'rare':/^magic$/i.test(it.rar)?'magic':null;
+  q.query.filters.type_filters={filters:Object.assign(r?{rarity:{option:r}}:{},it.ilvl?{ilvl:{min:it.ilvl}}:{})}}
+ return `https://www.pathofexile.com/trade2/search/poe2/${encodeURIComponent(lg)}?q=${encodeURIComponent(JSON.stringify(q))}`}
+function showPaste(it){
+ const box=$('pres');box.hidden=false;
+ if(!it){box.innerHTML='<p class="bad" style="margin:0">Das sieht nicht nach einem Item aus PoE2 aus. Im Spiel mit der Maus übers Item fahren, <b>Strg + C</b> drücken, dann hier <b>Strg + V</b>.</p>';return}
+ const lp=LIVE&&LIVE.items[it.name],isDiv=it.name===DIV;
+ let body='';
+ if((lp||isDiv)&&ok()){
+  const d=isDiv?1:lp.d,ex=R().ex,c24=changeH(it.name,24,'ex');
+  body=`<div class="pv"><div><span class="mute">Pro Stück</span><b>${isDiv?fmt(ex)+' Exalted':esc(niceP(d))}</b></div>
+   ${it.qty>1?`<div><span class="mute">Dein Stapel (${it.qty} Stück)</span><b>${esc(niceP(d*it.qty))}</b><span class="mute">≈ ${fmt(d*it.qty*ex)} Exalted</span></div>`:''}
+   <div><span class="mute">24 Stunden</span><b>${pct(c24)}</b></div></div>
+   <div class="row"><button class="pri" data-pa="hist">📈 Preisverlauf</button><button data-pa="watch">☆ Auf die Merkliste</button><button data-pa="wealth">+ ${it.qty} zum Vermögen</button></div>`;
+ }else{
+  body=`<p style="margin:6px 0 0">${/^(unique|rare|magic|normal)$/i.test(it.rar)?'Für Ausrüstung gibt es keinen festen Marktpreis, jedes Teil ist anders. Die Trade-Seite zeigt dir, was ähnliche Items gerade kosten.':'Für dieses Item kenne ich keinen Live-Preis.'}</p>
+   ${it.mods.length?`<details class="pmods"><summary>Eigenschaften (${it.mods.length})</summary><ul>${it.mods.map(m=>`<li>${esc(m)}</li>`).join('')}</ul></details>`:''}
+   <div class="row"><a class="btnl pri" href="${esc(tradeUrl(it))}" target="_blank" rel="noopener noreferrer">🔎 Auf der Trade-Seite suchen ↗</a></div>
+   <p class="mute" style="margin:6px 0 0;font-size:14px">${/^rare$/i.test(it.rar)?'Gesucht wird nach gleicher Basis und mindestens gleichem Itemlevel. Die wichtigen Eigenschaften stellst du auf der Trade-Seite noch selbst ein.':/^unique$/i.test(it.rar)?'Gesucht wird genau dieses Unique, günstigstes zuerst.':'Gesucht wird nach gleicher Basis.'}</p>`;
+ }
+ box.innerHTML=`<div class="phead"><div><span class="mute">${esc(it.rar||'Item')}${it.cls?' · '+esc(it.cls):''}${it.ilvl?' · Itemlevel '+it.ilvl:''}${it.corrupted?' · Corrupted':''}</span><b>${esc(it.name)}</b>${it.base!==it.name?`<span class="mute">${esc(it.base)}</span>`:''}</div><button id="pclose" aria-label="Schließen">✕</button></div>${body}`;
+ $('pclose').onclick=()=>{box.hidden=true};
+ box.onclick=e=>{const b=e.target.closest('[data-pa]');if(!b)return;const a=b.dataset.pa;
+  if(a==='hist'){T.h.n=it.name;saveT();tab('hist')}
+  else if(a==='watch'){addWatch(it.name);b.textContent='★ Gemerkt';b.disabled=true;drawWatch()}
+  else if(a==='wealth'){const w=T.wealth.items.find(x=>x.n===it.name);if(w)w.q+=it.qty;else T.wealth.items.push({n:it.name,q:it.qty});saveT();b.textContent=`✓ ${it.qty} hinzugefügt`;b.disabled=true}};
+ box.scrollIntoView({behavior:'smooth',block:'nearest'})}
+document.addEventListener('paste',e=>{
+ if($('trapp').hidden)return;
+ const t=e.target;if(t&&t.id!=='pin'&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'||t.isContentEditable))return;
+ const txt=(e.clipboardData||window.clipboardData)?.getData('text')||'';
+ if(t&&t.id==='pin'||/^\s*(Item Class|Rarity):/m.test(txt)){e.preventDefault();$('pin').value='';showPaste(parseItem(txt))}});
+$('pbtn').onclick=async()=>{try{const txt=await navigator.clipboard.readText();showPaste(parseItem(txt))}catch(e){$('pin').hidden=false;$('pin').focus();$('pres').hidden=false;$('pres').innerHTML='<p class="mute" style="margin:0">Dein Browser erlaubt das direkte Lesen nicht. Klick ins Feld und drück <b>Strg + V</b>.</p>'}};
 /* nach jedem Live-Update: Verlauf nachladen, Alarme prüfen, Lootfilter informieren */
 async function afterLive(){window.POE2LIVE=LIVE;try{drawWealth()}catch(e){}try{dispatchEvent(new Event('poe2live'))}catch(e){}
  if(T.watch.length||HIST)await loadHist(true);checkAlarms();if(!$('trapp').hidden)drawHist()}
@@ -1893,6 +1951,16 @@ body.rbon main.w{padding-bottom:110px}
 .mvr:hover{background:rgba(255,106,31,.07)}
 .mvr .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .wl{margin-top:14px}
+.pbar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:0 0 14px;padding:10px 14px;border:1px dashed #5a3d28;border-radius:10px;color:var(--mute);font-size:15px}
+.pbar span{flex:1 1 300px}.pbar button{min-height:38px}.pbar textarea{flex-basis:100%;min-height:60px}
+.pres{border-color:#ff7a2a}.pres[hidden]{display:none}
+.phead{display:flex;gap:12px;align-items:flex-start;justify-content:space-between}.phead>div{display:flex;flex-direction:column}
+.phead b{font:800 28px/1.15 var(--fd);margin:2px 0}.phead button{min-height:36px;padding:0 12px}
+.pv{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}.pv div{background:var(--p2);border-radius:10px;padding:10px 14px;display:flex;flex-direction:column;flex:1 1 180px}
+.pv b{font:800 24px/1.2 var(--fd)}
+.btnl{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:8px;text-decoration:none;font:700 16px/1 var(--fc);letter-spacing:.04em}
+.btnl.pri{background:var(--ember);color:#1a0a02}
+.pmods{margin-top:10px}.pmods summary{cursor:pointer;color:var(--mute)}.pmods ul{margin:6px 0 0;padding-left:20px;font-size:15px}
 .vtot{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:16px}.vtot div{background:var(--p2);border-radius:12px;padding:12px 16px;display:flex;flex-direction:column}
 .vtot div:first-child{flex:1 1 260px}.vtot b{font:800 36px/1.15 var(--fd);margin:2px 0}
 .vl{margin-top:14px}
